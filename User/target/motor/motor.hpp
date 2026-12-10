@@ -53,6 +53,8 @@ struct Feedback {           //电机反馈数据结构体
     uint8_t Temperature = 0;
     bool Temperature_Valid = false;
     bool Online = false;                //电机是否在线
+    bool Enabled = false;               //反馈确认的使能状态
+    uint8_t DM_Status = 0xff;            //达妙反馈状态码，0xff 表示尚无已知状态
 };
 
 struct External_Angle_Source{
@@ -140,6 +142,8 @@ public:
         return feedback_.Online && fault_ == Fault::NONE;
     }
 
+    bool IsFeedbackEnabled() const { return feedback_.Enabled; }
+
     void SetExternalAngle(float angle){   //设置外部角度源（IMU）
         External_Source_.Angle = angle;
     }
@@ -173,6 +177,9 @@ public:
     float GetTorqueCommand() const {
         return config_.Torque_Command;
     }
+
+    // Speed PID output after the PID's own output limit, before command protection.
+    float GetPIDOutput() const { return pid_.SpdConfig.PID_Out; }
 
     float GetMaxTorque() const {
         return config_.Max_Torque;

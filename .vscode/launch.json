@@ -1,0 +1,49 @@
+{
+    // 使用 IntelliSense 了解相关属性。 
+    // 悬停以查看现有属性的描述。
+    // 欲了解更多信息，请访问: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+        
+        {
+            "type": "stgdbtarget",
+            "request": "launch",
+            "name": "STM32Cube: Launch OpenOCD GDB Server",
+            "origin": "snippet",
+            "cwd": "${workspaceFolder}",
+            "preBuild": "${command:st-stm32-ide-debug-launch.build}",
+            "program": "${command:st-stm32-ide-debug-launch.get-projects-binary-from-context1}",
+            "serverExe": "openocd",
+            "serverParameters": [
+                "-f",
+                "${command:st-stm32-ide-debug-launch.get-openocd-config-file}",
+                "-s",
+                "${command:st-stm32-ide-debug-launch.get-openocd-config-path}",
+                "-s",
+                "${command:st-stm32-ide-debug-launch.get-openocd-script-path}/mcu",
+                "-s",
+                "${command:st-stm32-ide-debug-launch.get-openocd-script-path}/mcu/target",
+                "-d3",
+                "-c",
+                "gdb_report_data_abort enable",
+                "-c",
+                "tcl_port 6666",
+                "-c",
+                "telnet_port 4444"
+            ],
+            "serverHost": "localhost",
+            "serverPort": "3333",
+            "runEntry": "main",
+            "serverCwd": "${command:st-stm32-ide-debug-launch.get-server-path}",
+            "imagesAndSymbols": [
+                {
+                    "imageFileName": "${command:st-stm32-ide-debug-launch.get-projects-binary-from-context1}",
+                    "imageOffset": "",
+                    "symbolFileName": "${command:st-stm32-ide-debug-launch.get-projects-binary-from-context1}",
+                    "symbolOffset": ""
+                }
+            ],
+            "openGdbConsole": false
+        }
+    ]
+}

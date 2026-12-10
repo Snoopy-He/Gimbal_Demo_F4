@@ -79,6 +79,7 @@ void Motor_C::ReceiveDJIFeedback(uint32_t now_ms) {
         feedback_.Temperature = item.temperature_c;
         feedback_.Temperature_Valid = item.temperature_valid;
         feedback_.Online = true;
+        feedback_.Enabled = true;
         config_.Last_Feedback_Time = now_ms;
     }
 }
@@ -90,6 +91,8 @@ void Motor_C::ReceiveDMFeedback(uint32_t now_ms) {
         feedback_.Speed = item.velocity_rad_per_sec;
         feedback_.Torque = item.torque_nm;
         feedback_.Online = item.status_valid;
+        feedback_.Enabled = item.status_valid && item.enabled;
+        feedback_.DM_Status = static_cast<uint8_t>(item.status);
         feedback_.Temperature_Valid = item.mos_temperature_valid || item.rotor_temperature_valid;
 
         if (item.mos_temperature_valid && item.rotor_temperature_valid) {

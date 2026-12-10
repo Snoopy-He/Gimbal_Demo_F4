@@ -27,6 +27,8 @@ public:
     const imu::eulerangles* GetEulerAngles() const;
     float GetYawTargetAngle() const;
     float GetYawCommandTorque() const;
+    float GetPitchPIDOutput() const;
+    float GetPitchCommandTorque() const;
     float GetRemoteYawInput() const;
 
 private:

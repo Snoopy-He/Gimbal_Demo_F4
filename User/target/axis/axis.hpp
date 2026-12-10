@@ -40,6 +40,7 @@ public:
     bool IsReady() const;
     const motor::Feedback& GetFeedback() const;
     float GetTorqueCommand() const;
+    float GetPIDOutput() const { return Motor_.GetPIDOutput(); }
 private:
     motor::Motor_C Motor_;
     static float Wrap2Pi(float angle);      // 归一化到 (-pi, pi]
@@ -52,6 +53,7 @@ private:
     float Target_Angle_ = 0.0f;
     uint32_t last_update_ms_ = 0;
     bool enabled_requested_ = false; 
+    uint32_t last_enable_request_ms_ = 0;
     bool initialized_ = false;
 };
 

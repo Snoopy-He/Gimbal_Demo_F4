@@ -35,7 +35,26 @@ Axis_C::Axis_C(const Config_t& config)
 }
 
 bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
-    if (!Motor_.RefreshFeedback(now_ms)) return false;
+    const bool ready = Motor_.RefreshFeedback(now_ms);
+    const bool is_dm = motor::Motor_C::ManufacturerTypeSet(
+        config_.motor_config.motor_type) == motor::ManufacturerType_t::DM;
+    if (is_dm && !initialized_) {
+        // A disabled DM motor may not send feedback until it receives ENABLE.
+        // Do not run the position loop until fresh feedback confirms enable.
+        const auto fault = Motor_.GetFault();
+        if (fault == motor::Fault::OVERTEMP || fault == motor::Fault::MOTOR_ERROR) {
+            return false;
+        }
+        if (!ready || !Motor_.IsFeedbackEnabled()) {
+            if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 500U) {
+                Motor_.Enable(true);
+                enabled_requested_ = true;
+                last_enable_request_ms_ = now_ms;
+            }
+            return false;
+        }
+    }
+    if (!ready) return false;
 
     if (imu_data != nullptr) {
         ReceiveIMUFeedback(imu_data);
@@ -45,7 +64,7 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
 
     if (!initialized_) {
         Target_Angle_ = Motor_.SetCurrentAngle();   // ← 现在拿到的才是真实角
-        Motor_.Enable(true);
+        if (!is_dm || !enabled_requested_) Motor_.Enable(true);
         initialized_ = true;
     }
     last_update_ms_ = now_ms;

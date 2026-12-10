@@ -52,7 +52,7 @@ file(GLOB_RECURSE
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
+    ${USER_SRC}
 )
 
 # Add include paths
@@ -84,6 +84,9 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
 
     # Add user defined libraries
 )
+
+# Define the shared codec before LibXR loads the XRobot modules.
+add_subdirectory(Middlewares/Third_Party/LibHT/utility/serialization)
 
 # Add LibXR
 include(${CMAKE_CURRENT_LIST_DIR}/cmake/LibXR.CMake)

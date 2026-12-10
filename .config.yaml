@@ -19,9 +19,17 @@ GPIO:
     Signal: GPXTI5
     GPXTI: true
 Peripherals:
+  TIM:
+    TIM10:
+      Period: 1000
+      Channels:
+        CH1:
+          Label: PF6
+          PWM: true
+          Complementary: false
   SPI:
     SPI1:
-      BaudRate: 42.0 MBits/s
+      BaudRate: 5.25 MBits/s
       dma:
         dma_rx:
           request_id: '4'
@@ -58,6 +66,39 @@ Peripherals:
   USART:
     USART1:
       Mode: Asynchronous
+      dma:
+        dma_rx:
+          request_id: '6'
+          peripheral: USART1_RX
+          dma_type: DMA
+          stream: DMA2_Stream2
+          direction: MEMORY
+          periph_inc: false
+          mem_inc: false
+          periph_align: byte
+          mem_align: byte
+          mode: Normal
+          priority: Low
+          fifo: Disabled
+          direction_full: periph_to_memory
+        dma_tx:
+          request_id: '7'
+          peripheral: USART1_TX
+          dma_type: DMA
+          stream: DMA2_Stream7
+          direction: PERIPH
+          periph_inc: false
+          mem_inc: false
+          periph_align: byte
+          mem_align: byte
+          mode: Normal
+          priority: Low
+          fifo: Disabled
+          direction_full: memory_to_periph
+      DMA_RX: ENABLE
+      DMA_RX_TYPE: DMA
+      DMA_TX: ENABLE
+      DMA_TX_TYPE: DMA
     USART3:
       BaudRate: 100000
       Mode: Asynchronous
@@ -146,6 +187,8 @@ DMA:
     Dma.Request3: USART6_TX
     Dma.Request4: SPI1_RX
     Dma.Request5: SPI1_TX
+    Dma.Request6: USART1_RX
+    Dma.Request7: USART1_TX
   Configurations:
     SPI1_RX_4:
       request_id: '4'
@@ -166,6 +209,34 @@ DMA:
       peripheral: SPI1_TX
       dma_type: DMA
       stream: DMA2_Stream3
+      direction: PERIPH
+      periph_inc: false
+      mem_inc: false
+      periph_align: byte
+      mem_align: byte
+      mode: Normal
+      priority: Low
+      fifo: Disabled
+      direction_full: memory_to_periph
+    USART1_RX_6:
+      request_id: '6'
+      peripheral: USART1_RX
+      dma_type: DMA
+      stream: DMA2_Stream2
+      direction: MEMORY
+      periph_inc: false
+      mem_inc: false
+      periph_align: byte
+      mem_align: byte
+      mode: Normal
+      priority: Low
+      fifo: Disabled
+      direction_full: periph_to_memory
+    USART1_TX_7:
+      request_id: '7'
+      peripheral: USART1_TX
+      dma_type: DMA
+      stream: DMA2_Stream7
       direction: PERIPH
       periph_inc: false
       mem_inc: false

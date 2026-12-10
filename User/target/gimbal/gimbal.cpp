@@ -27,7 +27,7 @@ axis::Config_t YawAxisConfig() {
     motor_config.spd_ki = 0.0009f;
     motor_config.spd_kd = 0.0f;
     motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 2.2f;
+    motor_config.Max_Torque = 0.2f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
@@ -41,13 +41,13 @@ axis::Config_t PitchAxisConfig() {
     axis::Config_t config{};
     motor::Config_t& motor_config = config.motor_config;
 
-    motor_config.motor_type = motor::MotorType_t::DM_J4310;
+    motor_config.motor_type = motor::MotorType_t::DM_J4340;
     motor_config.fb_topic = "/pitch/fb";
     motor_config.cmd_topic = "/pitch/cmd";
     motor_config.queue_depth = 8;
     motor_config.Control_Mode = motor::ControlMode::POSITION;
-    motor_config.angle_source = motor::LoopSource::ENCODER;
-    motor_config.pos_kp = 50.0f;
+    motor_config.angle_source = motor::LoopSource::IMU;
+    motor_config.pos_kp = 50.0f;   //50.0f
     motor_config.pos_ki = 0.0f;
     motor_config.pos_kd = 0.0f;
     motor_config.pos_i_limit = 0.0f;
@@ -56,7 +56,7 @@ axis::Config_t PitchAxisConfig() {
     motor_config.spd_ki = 0.0009f;
     motor_config.spd_kd = 0.0f;
     motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 2.2f;
+    motor_config.Max_Torque = 1.0f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
@@ -75,8 +75,9 @@ bool Gimbal::Gimbal_Init(uint32_t now_ms) {
     if (!Yaw_Axis_) Yaw_Axis_ = std::make_unique<axis::Axis_C>(YawAxisConfig());
     if (!Pitch_Axis_) Pitch_Axis_ = std::make_unique<axis::Axis_C>(PitchAxisConfig());
 
-    if (!Yaw_Axis_->Axis_Init(now_ms, &Yaw_IMU_)) return false;
-    if (!Pitch_Axis_->Axis_Init(now_ms, &Pitch_IMU_)) return false;
+    const bool yaw_ready = Yaw_Axis_->Axis_Init(now_ms, &Yaw_IMU_);
+    const bool pitch_ready = Pitch_Axis_->Axis_Init(now_ms, &Pitch_IMU_);
+    if (!yaw_ready || !pitch_ready) return false;
 
     yaw_target_ = 0.0f;
     pitch_target_ = 0.0f;
@@ -142,11 +143,11 @@ void Gimbal::Gimbal_Loop(uint32_t now_ms) {
 }
 
 const motor::Feedback* Gimbal::GetYawFeedback() const {
-    return &Yaw_Axis_->GetFeedback();
+    return Yaw_Axis_ ? &Yaw_Axis_->GetFeedback() : nullptr;
 }
 
 const motor::Feedback* Gimbal::GetPitchFeedback() const {
-    return &Pitch_Axis_->GetFeedback();
+    return Pitch_Axis_ ? &Pitch_Axis_->GetFeedback() : nullptr;
 }
 
 const imu::eulerangles* Gimbal::GetEulerAngles() const {
@@ -163,5 +164,13 @@ float Gimbal::GetYawCommandTorque() const {
 
 float Gimbal::GetRemoteYawInput() const {
     return yaw_target_;
+}
+
+float Gimbal::GetPitchPIDOutput() const {
+    return Pitch_Axis_ ? Pitch_Axis_->GetPIDOutput() : 0.0f;
+}
+
+float Gimbal::GetPitchCommandTorque() const {
+    return Pitch_Axis_ ? Pitch_Axis_->GetTorqueCommand() : 0.0f;
 }
 }  // namespace gimbal

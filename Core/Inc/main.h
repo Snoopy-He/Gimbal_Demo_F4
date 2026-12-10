@@ -61,8 +61,10 @@ void Error_Handler(void);
 #define CS_ACCEL_GPIO_Port GPIOA
 #define INT_ACCEL_Pin GPIO_PIN_4
 #define INT_ACCEL_GPIO_Port GPIOC
+#define INT_ACCEL_EXTI_IRQn EXTI4_IRQn
 #define INT_GYRO_Pin GPIO_PIN_5
 #define INT_GYRO_GPIO_Port GPIOC
+#define INT_GYRO_EXTI_IRQn EXTI9_5_IRQn
 #define CS_GYRO_Pin GPIO_PIN_0
 #define CS_GYRO_GPIO_Port GPIOB
 
