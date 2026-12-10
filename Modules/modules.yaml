@@ -1,0 +1,8 @@
+xrobot: 1.0.1
+modules:
+  - scu-hotpot/CanManager@xrobot-v1
+  - scu-hotpot/DMMotor@xrobot-v1
+  - scu-hotpot/DJIMotor@xrobot-v1
+  - scu-hotpot/BMI088@xrobot-v1
+  - scu-hotpot/VQFModule@xrobot-v1
+  - scu-hotpot/RemoteControl@xrobot-v1

@@ -1,0 +1,41 @@
+generator: 6.0.1
+terminal_source: ''
+software_timer:
+  priority: 2
+  stack_depth: 1024
+SPI:
+  spi1:
+    tx_buffer_size: 32
+    rx_buffer_size: 32
+    dma_section: ''
+    dma_enable_min_size: 3
+USART:
+  usart1:
+    tx_buffer_size: 128
+    rx_buffer_size: 128
+    dma_section: ''
+    tx_queue_size: 5
+  usart3:
+    tx_buffer_size: 128
+    rx_buffer_size: 128
+    dma_section: ''
+    tx_queue_size: 5
+  usart6:
+    tx_buffer_size: 128
+    rx_buffer_size: 128
+    dma_section: ''
+    tx_queue_size: 5
+CAN:
+  can1:
+    queue_size: 5
+  can2:
+    queue_size: 5
+Terminal:
+  read_buff_size: 32
+  max_line_size: 32
+  max_arg_number: 5
+  max_history_number: 5
+database:
+  enable: false
+  block_size: auto
+SYSTEM: FreeRTOS

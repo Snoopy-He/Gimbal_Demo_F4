@@ -1,0 +1,6 @@
+sources:
+  - url: https://xrobot.work/xrobot-modules/index.yaml
+    priority: 0
+
+  - url: ./scu-hotpot.yaml
+    priority: 1
