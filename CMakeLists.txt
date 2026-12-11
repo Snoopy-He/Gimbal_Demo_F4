@@ -48,6 +48,7 @@ target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
 
 file(GLOB_RECURSE
         USER_SRC
+        CONFIGURE_DEPENDS
         "User/*.cpp")
 
 # Add sources to executable

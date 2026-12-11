@@ -2,3 +2,7 @@
 * text=auto
 *.sh text eol=lf
 *.bat text eol=crlf
+# XRobot hashes the bytes of these inputs. Keep checkouts identical on all hosts.
+/Modules/** text eol=lf
+/User/xrobot.yaml text eol=lf
+/User/xrobot_main.hpp text eol=lf

@@ -1,13 +1,13 @@
-#include "shoot_task.hpp""
+#include "shoot_task.hpp"
 
 namespace task{
 
-void ShoootTask(void*){
+void ShootTask(void*){
 
 }
 
 
-void StartGimbalTask(){
+void StartShootTask(){
 }
 
 }

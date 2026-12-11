@@ -2,6 +2,6 @@
 
 namespace task {
 
-void StartGimbalTask();
+void StartShootTask();
 
 }
