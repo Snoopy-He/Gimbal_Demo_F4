@@ -177,4 +177,4 @@
 // xrobot: depends "../Modules/scu-hotpot/VQFModule/Algorithm/VQF/detail/VQFCore.hpp"
 // xrobot: depends "../Modules/scu-hotpot/VQFModule/Algorithm/VQF/detail/VQFCore.tpp"
 // xrobot: depends "../Modules/scu-hotpot/VQFModule/VQFModule.hpp"
-// xrobot: digest 7b0165e4c8e8948c80b5c231b7d9417e8869c1249a4c1e6f5a916fca106a3548
+// xrobot: digest 15d444f7b132feea00c682fad868f756e8384670f3e34045c18ee207a27925d1

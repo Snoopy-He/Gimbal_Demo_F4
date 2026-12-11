@@ -38,8 +38,12 @@ cmake --build --preset Debug -j 8
 产物位于 `build/Debug/Gimbal_Demo.elf`、`.hex`、`.bin`。
 首次完整检出后的构建不需要安装 XRobot CLI，也不需要重新生成 CubeMX 代码。
 
-如果修改 `User/xrobot.yaml`、模块接口或硬件注册，安装 XRobot CLI
-（本工程生成工具版本为 1.0.1），再执行并提交生成文件：
+如果修改 `User/xrobot.yaml`、模块接口或硬件注册，需要重新生成入口。
+注意：XRobot CLI 1.0.1 要求模块目录具有各自的 Git 元数据；本仓库上传的是
+普通源码快照，不包含模块内部的 `.git`。因此新电脑不能直接对这些快照运行
+`xrobot gen`。重新生成应在保留模块独立 Git 检出的开发环境中进行，或先从
+`xrobot.lock` 的来源恢复模块 Git 检出（需要来源仓库权限，并保留本工程的
+BMI088 头文件引用修改）。本机现有模块 Git 元数据保持可用。随后执行：
 
 ```powershell
 xrobot gen -c User/xrobot.yaml
