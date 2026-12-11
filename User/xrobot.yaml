@@ -1,27 +1,33 @@
 modules:
-  - module: scu-hotpot/DJIMotor
+  - module: scu-hotpot/DMMotor
     id: yaw
     args:
-      - id: 2
-      - type: DJIMotor::MotorType::GM6020
-      - actual_total_ratio: 1.0f
+      - motor_id: 6
+      - feedback_id: 0x62
+      - motor_type: DMMotor::MotorType::DM_J4310_2EC
+      - control_mode: DMMotor::ControlMode::MIT
+      - actual_total_ratio: 10.0f
       - init_pos_degree: 0.0f
-      - topic_name: "/yaw/fb"
-      - torque_topic_name: "/yaw/cmd"
+      - p_max: 3.14f
+      - v_max: 30.0f
+      - t_max: 10.0f
+      - feedback_topic_name: "/yaw/fb"
+      - command_topic_name: "/yaw/cmd"
       - command_timeout_ms: 100
+      - torque_per_amp: -1.f
 
   - module: scu-hotpot/DMMotor
     id: pitch
     args:
-      - motor_id: 2
-      - feedback_id: 0x302
+      - motor_id: 5
+      - feedback_id: 0x63
       - motor_type: DMMotor::MotorType::DM_J4310_2EC
-      - control_mode: DMMotor::ControlMode::ONE_TO_FOUR
+      - control_mode: DMMotor::ControlMode::MIT
       - actual_total_ratio: 10.0f
       - init_pos_degree: 0.0f
       - p_max: 12.5f
       - v_max: 30.0f
-      - t_max: 12.5f
+      - t_max: 10.0f
       - feedback_topic_name: "/pitch/fb"
       - command_topic_name: "/pitch/cmd"
       - command_timeout_ms: 100

@@ -1,0 +1,121 @@
+modules:
+  - module: scu-hotpot/DMMotor
+    id: yaw
+    args:
+      - motor_id: 6
+      - feedback_id: 0x62
+      - motor_type: DMMotor::MotorType::DM_J4310_2EC
+      - control_mode: DMMotor::ControlMode::MIT
+      - actual_total_ratio: 10.0f
+      - init_pos_degree: 0.0f
+      - p_max: 3.14f
+      - v_max: 30.0f
+      - t_max: 10.0f
+      - feedback_topic_name: "/yaw/fb"
+      - command_topic_name: "/yaw/cmd"
+      - command_timeout_ms: 100
+      - torque_per_amp: -1.f
+
+  - module: scu-hotpot/DMMotor
+    id: pitch
+    args:
+      - motor_id: 5
+      - feedback_id: 0x63
+      - motor_type: DMMotor::MotorType::DM_J4310_2EC
+      - control_mode: DMMotor::ControlMode::MIT
+      - actual_total_ratio: 10.0f
+      - init_pos_degree: 0.0f
+      - p_max: 12.5f
+      - v_max: 30.0f
+      - t_max: 10.0f
+      - feedback_topic_name: "/pitch/fb"
+      - command_topic_name: "/pitch/cmd"
+      - command_timeout_ms: 100
+      - torque_per_amp: -1.f
+
+  - module: scu-hotpot/BMI088
+    id: bmi088_0
+    args:
+      - spi: spi1
+      - cs_accl: CS_ACCEL
+      - cs_gyro: CS_GYRO
+      - int_gyro: INT_GYRO
+      - pwm: pwm_tim10_ch1
+      - freq: BMI088::GyroFreq::GYRO_2000HZ_BW532HZ
+      - accl_freq: BMI088::AcclFreq::ACCL_1600HZ
+      - gyro_range: BMI088::GyroRange::DEG_2000DPS
+      - accl_range: BMI088::AcclRange::ACCL_24G
+      - rotation: '{1.0f, 0.0f, 0.0f, 0.0f}'
+      - pid_param:
+          k: 1.0f
+          p: 0.0f
+          i: 0.0f
+          d: 0.0f
+          i_limit: 0.0f
+          out_limit: 0.0f
+          cycle: false
+      - gyro_topic_name: "bmi088_gyro"
+      - accl_topic_name: "bmi088_accl"
+      - target_temperature: 45.0f
+      - task_stack_depth: 2048
+
+  - module: scu-hotpot/VQFModule
+    id: vqfmodule_0
+    template_args:
+      - float
+    args:
+      - accelerometer_topic_name: "bmi088_accl"
+      - gyroscope_topic_name: "bmi088_gyro"
+      - output_topic_name: "vqf_output"
+      - sampling_period_seconds: float(0.0005)
+      - vqf_params:
+          tauAcc: float(3.0)
+          tauMag: float(9.0)
+          motionBiasEstEnabled: true
+          restBiasEstEnabled: true
+          magDistRejectionEnabled: true
+          biasSigmaInit: float(0.5)
+          biasForgettingTime: float(100.0)
+          biasClip: float(2.0)
+          biasSigmaMotion: float(0.1)
+          biasVerticalForgettingFactor: float(0.0001)
+          biasSigmaRest: float(0.03)
+          restMinT: float(1.5)
+          restFilterTau: float(0.5)
+          restThGyr: float(2.0)
+          restThAcc: float(0.5)
+          magCurrentTau: float(0.05)
+          magRefTau: float(20.0)
+          magNormTh: float(0.1)
+          magDipTh: float(10.0)
+          magNewTime: float(20.0)
+          magNewFirstTime: float(5.0)
+          magNewMinGyr: float(20.0)
+          magMinUndisturbedTime: float(0.5)
+          magMaxRejectionTime: float(60.0)
+          magRejectionFactor: float(2.0)
+      - input_queue_depth: 16
+      - task_stack_depth: 4096
+      - task_priority: LibXR::Thread::Priority::HIGH
+      - start_thread: true
+
+  - module: scu-hotpot/RemoteControl
+    id: remote
+    template_args:
+      - Module::Remote::DT7::Remote
+    args:
+      - sbus_uart: usart3
+      - topic_name: "/remote"
+      - thread_stack: 1024
+      - priority: LibXR::Thread::Priority::MEDIUM
+  
+  - module: scu-hotpot/CanManager
+    id: can_manager
+    args:
+      - can_buses: '{CanManager::CANBus::Classic(can1, {&yaw, &pitch}, "can1")}'
+      - period_ms: 1
+      - task_stack_depth: 2048
+      - task_priority: LibXR::Thread::Priority::HIGH
+      - start_thread: true
+settings:
+  monitor_sleep_ms: 1000

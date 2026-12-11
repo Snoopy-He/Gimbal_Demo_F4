@@ -12,7 +12,8 @@ axis::Config_t YawAxisConfig() {
     axis::Config_t config{};
     motor::Config_t& motor_config = config.motor_config;
 
-    motor_config.motor_type = motor::MotorType_t::GM6020;
+    motor_config.motor_type = motor::MotorType_t::DM_J4310;
+    motor_config.dm_control_mode = DMMotor::ControlMode::MIT;
     motor_config.fb_topic = "/yaw/fb";
     motor_config.cmd_topic = "/yaw/cmd";
     motor_config.queue_depth = 8;
@@ -27,7 +28,7 @@ axis::Config_t YawAxisConfig() {
     motor_config.spd_ki = 0.0009f;
     motor_config.spd_kd = 0.0f;
     motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 0.2f;
+    motor_config.Max_Torque = 0.1f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
@@ -42,7 +43,7 @@ axis::Config_t PitchAxisConfig() {
     motor::Config_t& motor_config = config.motor_config;
 
     motor_config.motor_type = motor::MotorType_t::DM_J4310;
-    motor_config.dm_control_mode = DMMotor::ControlMode::ONE_TO_FOUR;
+    motor_config.dm_control_mode = DMMotor::ControlMode::MIT;
     motor_config.fb_topic = "/pitch/fb";
     motor_config.cmd_topic = "/pitch/cmd";
     motor_config.queue_depth = 8;
@@ -57,7 +58,7 @@ axis::Config_t PitchAxisConfig() {
     motor_config.spd_ki = 0.0009f;
     motor_config.spd_kd = 0.0f;
     motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 1.0f;
+    motor_config.Max_Torque = 0.1f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
