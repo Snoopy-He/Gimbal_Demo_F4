@@ -120,7 +120,7 @@ void Motor_C::PublishDMTorque(float torque) {
 }
 
 void Motor_C::PublishDmMode(DMMotor::CommandKind kind) {
-    if (config_.manufacturer_type != ManufacturerType_t::DM) {
+    if (config_.manufacturer_type != ManufacturerType_t::DM || IsDmOneToFour()) {
         return;
     }
     DMMotor::ControlCommand command{};
@@ -209,6 +209,13 @@ void Motor_C::Enable(bool enabled) {
     config_.Enabled = enabled;
     pid_.ResetAll();
     config_.Torque_Command = 0.0f;
+
+    if (IsDmOneToFour()) {
+        // This protocol has no MIT mode frames. Software enable/disable starts
+        // with zero current; normal Motor_Loop supplies subsequent commands.
+        PublishTorque(0.0f);
+        return;
+    }
 
     if (!config_.Enabled) {
         PublishTorque(0.0f);

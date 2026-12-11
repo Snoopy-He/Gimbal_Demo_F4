@@ -65,6 +65,8 @@ struct External_Angle_Source{
 struct Config_t {
     MotorType_t motor_type = MotorType_t::GM6020;
     ManufacturerType_t manufacturer_type = ManufacturerType_t::DJI;
+    // Must match the DMMotor control_mode in User/xrobot.yaml.
+    DMMotor::ControlMode dm_control_mode = DMMotor::ControlMode::MIT;
     const char* fb_topic = nullptr;
     const char* cmd_topic = nullptr;
     uint8_t queue_depth = 8;
@@ -143,6 +145,10 @@ public:
     }
 
     bool IsFeedbackEnabled() const { return feedback_.Enabled; }
+    bool IsDmOneToFour() const {
+        return config_.manufacturer_type == ManufacturerType_t::DM &&
+               config_.dm_control_mode == DMMotor::ControlMode::ONE_TO_FOUR;
+    }
 
     void SetExternalAngle(float angle){   //设置外部角度源（IMU）
         External_Source_.Angle = angle;

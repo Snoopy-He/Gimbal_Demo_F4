@@ -13,10 +13,10 @@ modules:
   - module: scu-hotpot/DMMotor
     id: pitch
     args:
-      - motor_id: 1
-      - feedback_id: 0x11
-      - motor_type: DMMotor::MotorType::DM_J4340_2EC
-      - control_mode: DMMotor::ControlMode::MIT
+      - motor_id: 2
+      - feedback_id: 0x302
+      - motor_type: DMMotor::MotorType::DM_J4310_2EC
+      - control_mode: DMMotor::ControlMode::ONE_TO_FOUR
       - actual_total_ratio: 10.0f
       - init_pos_degree: 0.0f
       - p_max: 12.5f

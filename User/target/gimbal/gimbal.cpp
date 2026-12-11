@@ -41,7 +41,8 @@ axis::Config_t PitchAxisConfig() {
     axis::Config_t config{};
     motor::Config_t& motor_config = config.motor_config;
 
-    motor_config.motor_type = motor::MotorType_t::DM_J4340;
+    motor_config.motor_type = motor::MotorType_t::DM_J4310;
+    motor_config.dm_control_mode = DMMotor::ControlMode::ONE_TO_FOUR;
     motor_config.fb_topic = "/pitch/fb";
     motor_config.cmd_topic = "/pitch/cmd";
     motor_config.queue_depth = 8;

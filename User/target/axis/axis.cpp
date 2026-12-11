@@ -38,7 +38,20 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
     const bool ready = Motor_.RefreshFeedback(now_ms);
     const bool is_dm = motor::Motor_C::ManufacturerTypeSet(
         config_.motor_config.motor_type) == motor::ManufacturerType_t::DM;
-    if (is_dm && !initialized_) {
+    const bool one_to_four = Motor_.IsDmOneToFour();
+    if (one_to_four) {
+        const auto fault = Motor_.GetFault();
+        if (fault == motor::Fault::OVERTEMP || fault == motor::Fault::MOTOR_ERROR) {
+            return false;
+        }
+        // Keep the current command fresh while either axis is initializing.
+        // A zero-current frame can start feedback without requesting motion.
+        if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 10U) {
+            Motor_.Enable(true);
+            enabled_requested_ = true;
+            last_enable_request_ms_ = now_ms;
+        }
+    } else if (is_dm && !initialized_) {
         // A disabled DM motor may not send feedback until it receives ENABLE.
         // Do not run the position loop until fresh feedback confirms enable.
         const auto fault = Motor_.GetFault();
