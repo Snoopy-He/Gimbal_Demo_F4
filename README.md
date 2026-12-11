@@ -38,22 +38,19 @@ cmake --build --preset Debug -j 8
 产物位于 `build/Debug/Gimbal_Demo.elf`、`.hex`、`.bin`。
 首次完整检出后的构建不需要安装 XRobot CLI，也不需要重新生成 CubeMX 代码。
 
-如果修改 `User/xrobot.yaml`、模块接口或硬件注册，需要重新生成入口。
-注意：XRobot CLI 1.0.1 要求模块目录具有各自的 Git 元数据；本仓库上传的是
-普通源码快照，不包含模块内部的 `.git`。因此新电脑不能直接对这些快照运行
-`xrobot gen`。重新生成应在保留模块独立 Git 检出的开发环境中进行，或先从
-`xrobot.lock` 的来源恢复模块 Git 检出（需要来源仓库权限，并保留本工程的
-BMI088 头文件引用修改）。本机现有模块 Git 元数据保持可用。随后执行：
+已有工作目录报 `xrobot_main.hpp is stale`，或修改了 YAML、模块接口、硬件注册后，
+在仓库根目录用项目的生成脚本读取随仓库提供的模块源码，再构建：
 
 ```powershell
-xrobot gen -c User/xrobot.yaml
+python tools/generate_xrobot.py
 cmake --preset Debug
 cmake --build --preset Debug -j 8
 ```
 
-不要为日常构建运行 `xrobot setup`：它会访问 `xrobot.lock` 中的模块来源，
-可能需要阿里云 SSH 权限并替换工程携带的模块快照。
-`.gitattributes` 固定 XRobot 输入的 LF 换行，避免跨电脑检出后摘要校验失败。
+脚本使用 XRobot 1.0.1 的生成器并将参与摘要计算的文本输入统一为 LF，保留本地内容修改。
+支持当前 Python 环境或 pipx 安装的 XRobot。缺少生成器时，用 Python 3.10 或更新版本执行
+`python -m pip install xrobot==1.0.1`。原生 `xrobot gen` 和 `xrobot setup` 要求模块为独立的 Git 检出。
+本仓库以普通文件跟踪模块，请保留这些目录并使用上述脚本。
 
 VS Code 配置使用 STM32Cube 扩展的 `cube-cmake` 命令；未安装该扩展时，
 可直接在终端使用上述标准 CMake 命令构建。
