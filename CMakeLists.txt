@@ -67,7 +67,8 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     User/target/ramm
     User/target/remote
     User/target/shoot
-    User/target/task
+    User/target/task/gimbal_task
+    User/target/task/chassis_task
 )
 
 # Add project symbols (macros)

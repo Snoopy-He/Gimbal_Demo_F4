@@ -33,6 +33,39 @@ modules:
       - command_timeout_ms: 100
       - torque_per_amp: -1.f
 
+  - module: scu-hotpot/DJIMotor
+    id: fric_l
+    args:
+      - id: 2
+      - type: DJIMotor::MotorType::M3508
+      - actual_total_ratio: 1.0f
+      - init_pos_degree: 0.0f
+      - topic_name: "/fric_l/fb"
+      - torque_topic_name: "/fric_l/torque_cmd"
+      - command_timeout_ms: 100
+
+  - module: scu-hotpot/DJIMotor
+    id: fric_r
+    args:
+      - id: 1
+      - type: DJIMotor::MotorType::M3508
+      - actual_total_ratio: 1.0f
+      - init_pos_degree: 0.0f
+      - topic_name: "/fric_r/fb"
+      - torque_topic_name: "/fric_r/torque_cmd"
+      - command_timeout_ms: 100
+
+  - module: scu-hotpot/DJIMotor
+    id: ramm
+    args:
+      - id: 4
+      - type: DJIMotor::MotorType::M2006
+      - actual_total_ratio: 1.0f
+      - init_pos_degree: 0.0f
+      - topic_name: "/ramm/fb"
+      - torque_topic_name: "/ramm/torque_cmd"
+      - command_timeout_ms: 100
+
   - module: scu-hotpot/BMI088
     id: bmi088_0
     args:
@@ -108,14 +141,15 @@ modules:
       - topic_name: "/remote"
       - thread_stack: 1024
       - priority: LibXR::Thread::Priority::MEDIUM
-  
+
   - module: scu-hotpot/CanManager
     id: can_manager
     args:
-      - can_buses: '{CanManager::CANBus::Classic(can1, {&yaw, &pitch}, "can1")}'
+      - can_buses: '{CanManager::CANBus::Classic(can1, {&yaw, &pitch, &fric_l, &fric_r, &ramm}, "can1")}'
       - period_ms: 1
       - task_stack_depth: 2048
       - task_priority: LibXR::Thread::Priority::HIGH
       - start_thread: true
+
 settings:
   monitor_sleep_ms: 1000

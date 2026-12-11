@@ -1,0 +1,5 @@
+#include "shoo"
+
+namespace task{
+
+}
