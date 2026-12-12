@@ -19,16 +19,16 @@ axis::Config_t YawAxisConfig() {
     motor_config.queue_depth = 8;
     motor_config.Control_Mode = motor::ControlMode::POSITION;
     motor_config.angle_source = motor::LoopSource::IMU;
-    motor_config.pos_kp = 50.0f;
+    motor_config.pos_kp = 55.0f;
     motor_config.pos_ki = 0.0f;
     motor_config.pos_kd = 0.0f;
     motor_config.pos_i_limit = 0.0f;
-    motor_config.Max_Speed = 100.0f;    
-    motor_config.spd_kp = 0.08f;
-    motor_config.spd_ki = 0.0009f;
+    motor_config.Max_Speed = 10000.0f;    
+    motor_config.spd_kp = 1.5f;
+    motor_config.spd_ki = 0.2f;
     motor_config.spd_kd = 0.0f;
-    motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 0.1f;
+    motor_config.spd_i_limit = 10000.0f;
+    motor_config.Max_Torque = 4.0f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
@@ -49,22 +49,22 @@ axis::Config_t PitchAxisConfig() {
     motor_config.queue_depth = 8;
     motor_config.Control_Mode = motor::ControlMode::POSITION;
     motor_config.angle_source = motor::LoopSource::IMU;
-    motor_config.pos_kp = 50.0f;   //50.0f
+    motor_config.pos_kp = 50.0f;
     motor_config.pos_ki = 0.0f;
     motor_config.pos_kd = 0.0f;
     motor_config.pos_i_limit = 0.0f;
-    motor_config.Max_Speed = 100.0f;
-    motor_config.spd_kp = 0.07f;
-    motor_config.spd_ki = 0.0009f;
+    motor_config.Max_Speed = 10000.0f;
+    motor_config.spd_kp = 4.0f;
+    motor_config.spd_ki = 0.9f;
     motor_config.spd_kd = 0.0f;
-    motor_config.spd_i_limit = 10.0f;
-    motor_config.Max_Torque = 0.1f;
+    motor_config.spd_i_limit = 10000.0f;
+    motor_config.Max_Torque = 4.0f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
     config.IMU_Polarity = true;
-    config.Min_Angle_ = -1.7f;
-    config.Max_Angle_ = 1.7f;
+    config.Min_Angle_ = -0.26f;
+    config.Max_Angle_ = 0.44f;
     return config;
 }
 
@@ -72,7 +72,7 @@ axis::Config_t PitchAxisConfig() {
 
 bool Gimbal::Gimbal_Init(uint32_t now_ms) {
     // 先等到第一帧 IMU，轴的初始目标才会等于上电时刻的真实姿态
-    if (!Gimbal_ReceiveIMU(now_ms)) return false;
+    if (!Gimbal_GetIMU(now_ms)) return false;
 
     if (!Yaw_Axis_) Yaw_Axis_ = std::make_unique<axis::Axis_C>(YawAxisConfig());
     if (!Pitch_Axis_) Pitch_Axis_ = std::make_unique<axis::Axis_C>(PitchAxisConfig());
@@ -89,7 +89,7 @@ bool Gimbal::Gimbal_Init(uint32_t now_ms) {
     return true;
 }
 
-bool Gimbal::Gimbal_ReceiveTargets(uint32_t now_ms) {
+bool Gimbal::Gimbal_GetTargets(uint32_t now_ms) {
     remote::RemoteInput remote_input{};
     if (Remote_.Update(now_ms)) remote_input = Remote_.GetRemote();
 
@@ -100,7 +100,7 @@ bool Gimbal::Gimbal_ReceiveTargets(uint32_t now_ms) {
     return true;
 }
 
-bool Gimbal::Gimbal_ReceiveIMU(uint32_t now_ms){
+bool Gimbal::Gimbal_GetIMU(uint32_t now_ms){
     if (!IMU_.Update(now_ms)) return false;          // 没有新帧就保留上一帧，不写 0
 
     const imu::eulerangles& euler_angle = IMU_.GetEulerAngles();
@@ -136,10 +136,11 @@ bool Gimbal::Gimbal_SafetyCheck(uint32_t now_ms) {
 void Gimbal::Gimbal_Loop(uint32_t now_ms) {
     if (!initialized_) return;
 
-    Gimbal_ReceiveTargets(now_ms);
-    Gimbal_ReceiveIMU(now_ms);
+    Gimbal_GetTargets(now_ms);
+    Gimbal_GetIMU(now_ms);
 
     Gimbal_SafetyCheck(now_ms);
+  //Pitch_Axis_->SetTorqueFeedforward(1.0*std::cos(Pitch_IMU_.Angle));   //pitch重力补偿前馈（临时）
     Yaw_Axis_->Axis_Loop(yaw_target_, now_ms, &Yaw_IMU_);
     Pitch_Axis_->Axis_Loop(pitch_target_, now_ms, &Pitch_IMU_);
 }

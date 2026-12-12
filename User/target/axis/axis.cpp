@@ -41,13 +41,13 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
     const bool one_to_four = Motor_.IsDmOneToFour();
     if (one_to_four) {
         const auto fault = Motor_.GetFault();
-        if (fault == motor::Fault::OVERTEMP || fault == motor::Fault::MOTOR_ERROR) {
+        if (fault == motor::Fault::OVERTEMP) {
             return false;
         }
         // Keep the current command fresh while either axis is initializing.
         // A zero-current frame can start feedback without requesting motion.
         if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 10U) {
-            Motor_.Enable(true);
+            Motor_.Enable();
             enabled_requested_ = true;
             last_enable_request_ms_ = now_ms;
         }
@@ -55,12 +55,12 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
         // A disabled DM motor may not send feedback until it receives ENABLE.
         // Do not run the position loop until fresh feedback confirms enable.
         const auto fault = Motor_.GetFault();
-        if (fault == motor::Fault::OVERTEMP || fault == motor::Fault::MOTOR_ERROR) {
+        if (fault == motor::Fault::OVERTEMP) {
             return false;
         }
         if (!ready || !Motor_.IsFeedbackEnabled()) {
             if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 500U) {
-                Motor_.Enable(true);
+                Motor_.Enable();
                 enabled_requested_ = true;
                 last_enable_request_ms_ = now_ms;
             }
@@ -77,7 +77,7 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
 
     if (!initialized_) {
         Target_Angle_ = Motor_.SetCurrentAngle();   // ← 现在拿到的才是真实角
-        if (!is_dm || !enabled_requested_) Motor_.Enable(true);
+        if (!is_dm || !enabled_requested_) Motor_.Enable();
         initialized_ = true;
     }
     last_update_ms_ = now_ms;
@@ -105,17 +105,31 @@ void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data* imu_da
     last_update_ms_ = now_ms;
 
     normalized_input = std::clamp(normalized_input, -1.0f, 1.0f);
-    Target_Angle_ += normalized_input * config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * 0.012f;
+    Target_Angle_ -= normalized_input * config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * 0.015f;
     Target_Angle_ = ClampToRing(Target_Angle_);
 
     Motor_.SetExternalAngle(IMU_Data_.Angle);
     Motor_.SetExternalSpeed(IMU_Data_.Speed);
+    Motor_.SetSpeedFeedforward(SpeedForward);
+    Motor_.SetTorqueFeedforward(TorqueForward);
 
     Motor_.Motor_Loop(Target_Angle_, now_ms);
 }
 
+void Axis_C::MotorClear(){
+    Motor_.Clear();
+}
+
 bool Axis_C::IsReady() const {
     return Motor_.IsReady();
+}
+
+void Axis_C::SetSpeedFeedforward(float speed){
+    SpeedForward = speed;
+}
+
+void Axis_C::SetTorqueFeedforward(float torque){
+    TorqueForward = torque;
 }
 
 const motor::Feedback& Axis_C::GetFeedback() const {

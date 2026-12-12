@@ -33,7 +33,6 @@ enum class Fault : uint8_t {     //枚举错误类型
     NO_FEEDBACK,
     FEEDBACK_TIMEOUT,
     OVERTEMP,
-    MOTOR_ERROR
 };
 
 enum class ControlMode : uint8_t {    //枚举控制类型，位置串级控制或者速度单环
@@ -77,7 +76,7 @@ struct Config_t {
     float pos_ki = 0.0f;
     float pos_kd = 0.0f;
     float pos_i_limit = 1.0f;
-    float Max_Speed = 6.0f;
+    float Max_Speed = 100.0f;
 
     float spd_kp = 0.0f;
     float spd_ki = 0.0f;
@@ -128,9 +127,10 @@ public:
     virtual ~Motor_C() = default;
 
     void Motor_Loop(float target, uint32_t now_ms);
-    void Enable(bool enabled);
+    void Enable();
     void ClearFault();
     bool RefreshFeedback(uint32_t now_ms);
+    void Clear();
 
     const Feedback& GetFeedback() const {
         return feedback_;

@@ -17,8 +17,8 @@ using RemoteDecoder = Module::Remote::DT7::Remote;
 class Gimbal {
 public:
     bool Gimbal_Init(uint32_t now_ms);
-    bool Gimbal_ReceiveTargets(uint32_t now_ms);
-    bool Gimbal_ReceiveIMU(uint32_t now_ms);
+    bool Gimbal_GetTargets(uint32_t now_ms);
+    bool Gimbal_GetIMU(uint32_t now_ms);
     void Gimbal_Loop(uint32_t now_ms);
     bool Gimbal_SafetyCheck(uint32_t now_ms);
 

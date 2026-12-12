@@ -33,6 +33,7 @@ bool Remote_C<Decoder>::Update(uint32_t now_ms) {
     }
 
     if (!received_ || now_ms - last_receive_ms_ > timeout_ms_) {
+        RemoteInput_ = {};
         return false;
     }
 
@@ -48,6 +49,8 @@ bool Remote_C<Decoder>::Update(uint32_t now_ms) {
         RemoteInput_.ch[3] = Normalize(latest_.rc.ch[3]);
     }
 
+    RemoteInput_.s[0] = static_cast<int16_t>(latest_.rc.s[0]);
+    RemoteInput_.s[1] = static_cast<int16_t>(latest_.rc.s[1]);
     return true;
 }
 

@@ -12,6 +12,7 @@ namespace remote {
 
 struct RemoteInput {
     float ch[5] = {};
+    int16_t s[2] = {};  // Decoder switch values; DT7 S1 is s[0].
 };
 
 template <typename Decoder>

@@ -138,8 +138,6 @@ void Motor_C::UpdateFault(uint32_t now_ms) {
         feedback_.Online = false;
     } else if (feedback_.Temperature_Valid && feedback_.Temperature > config_.Max_Temperature) {
         fault_ = Fault::OVERTEMP;
-    } else if (config_.dm_error) {
-        fault_ = Fault::MOTOR_ERROR;
     } else {
         fault_ = Fault::NONE;
     }
@@ -186,10 +184,10 @@ void Motor_C::Motor_Loop(float target, uint32_t now_ms) {
 
 float Motor_C::CalculateTorque(float target) {
     if (config_.Control_Mode == ControlMode::SPEED) {
-        return pid_.SingleLoop(&pid_.SpdConfig,SetCurrentSpeed(),target);
+        return pid_.SingleLoop(&pid_.SpdConfig,Speed_Feedforward + SetCurrentSpeed(),target);
     }
 
-    return pid_.Double_Pos_Spd(&pid_.SpdConfig,&pid_.PosConfig,SetCurrentAngle(),target,SetCurrentSpeed());
+    return Torque_Feedforward + pid_.Double_Pos_Spd(&pid_.SpdConfig,&pid_.PosConfig,SetCurrentAngle(),target,SetCurrentSpeed());
 }
 
 void Motor_C::CommandTorque(float torque_nm) {
@@ -205,8 +203,8 @@ void Motor_C::PublishTorque(float torque_nm) {
     (this->*publish_fn_)(torque_nm);
 }
 
-void Motor_C::Enable(bool enabled) {
-    config_.Enabled = enabled;
+void Motor_C::Enable() {
+    config_.Enabled = true;
     pid_.ResetAll();
     config_.Torque_Command = 0.0f;
 
@@ -233,6 +231,12 @@ void Motor_C::ClearFault() {
     config_.Torque_Command = 0.0f;
     PublishTorque(0.0f);
     PublishDmMode(DMMotor::CommandKind::CLEAR_ERROR);
+}
+
+void Motor_C::Clear(){
+    pid_.ResetAll();
+    config_.Torque_Command = 0.0f;
+    PublishTorque(0.0f);
 }
 
 }  // namespace motor

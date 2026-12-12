@@ -38,6 +38,9 @@ public:
     }
 
     bool IsReady() const;
+    void MotorClear();
+    void SetSpeedFeedforward(float speed);
+    void SetTorqueFeedforward(float torque);
     const motor::Feedback& GetFeedback() const;
     float GetTorqueCommand() const;
     float GetPIDOutput() const { return Motor_.GetPIDOutput(); }
@@ -49,6 +52,8 @@ private:
     float ClampToRing(float angle_rad) const;
     Config_t config_;
     IMU_Data IMU_Data_;
+    float SpeedForward = 0.0f;
+    float TorqueForward = 0.0f;
     float Width_ = 0.0f;
     float Target_Angle_ = 0.0f;
     uint32_t last_update_ms_ = 0;

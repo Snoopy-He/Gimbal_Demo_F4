@@ -17,6 +17,7 @@ using namespace LibXR;
 
 /* User Code Begin 1 */
 #include "gimbal_task.hpp"
+#include "target/task/shoot_task/shoot_task.hpp"
 /* User Code End 1 */
 
 extern CAN_HandleTypeDef hcan1;
@@ -89,6 +90,7 @@ extern "C" void app_main(void)
   LibXR::STDIO::write_ = usart6.write_port_;
   LibXR::STDIO::Printf<"OK\r\n">();
   task::StartGimbalTask();
+  task::StartShootTask();
   /* User Code End 3 */
   XROBOT_MAIN();
 }

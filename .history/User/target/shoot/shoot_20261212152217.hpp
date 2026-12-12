@@ -1,0 +1,65 @@
+#pragma once
+#include <cstdint>
+#include <memory>
+
+#include "fric.hpp"
+#include "ramm.hpp"
+#include "remote.hpp"
+
+namespace shoot {
+
+// 发射机构总装：摩擦轮起转时序 + 拨弹门控 + 跨机构故障联动。
+// 不含任何闭环控制，1 kHz 调用。
+class Shoot {
+public:
+using RemoteDecoder = Module::Remote::DT7::Remote;
+    // 发射模式，遥控映射由单参数 Shoot_Loop 完成。
+
+    struct Input {
+        bool rc_online = false;        // 遥控在线；掉线一律按 Safe 处理
+        bool reset = false;            // 复位故障（边沿由调用方保证）
+        bool emergency_stop = false;
+    };
+
+    struct Config_t {
+        fric::Fric_C::Config_t fric_config;
+        ramm::Ramm_C::Config_t ramm_config;
+
+        float Fire_Speed_ = 500.0f;          // 摩擦轮工作转速（输出轴 rad/s）
+        float Ready_Ratio_ = 0.95f;         // 实际转速达到目标的该比例才算起转完成
+        uint16_t Ready_Hold_MS_ = 30;       // 判据需保持的时间
+        uint16_t Spinup_Timeout_MS_ = 800;  // 起转超时 -> Fault
+    };
+
+    Shoot();
+    explicit Shoot(const Config_t& config);
+
+    bool Shoot_Init(uint32_t now_ms);
+    void Shoot_Loop(uint32_t now_ms);
+
+    void ClearFault(uint32_t now_ms);
+
+    bool IsReady() const;
+    const fric::Fric_C& GetFric() const { return Fric_; }
+    const ramm::Ramm_C& GetRammer() const { return Ramm_; }
+
+private:
+    bool Ready_To_Fire() const;
+    bool Burst_Allows(uint32_t now_ms);
+    void GetTargets(uint32_t now_ms);
+
+    Config_t config_;
+    fric::Fric_C Fric_;
+    ramm::Ramm_C Ramm_;
+    remote::Remote_C<Module::Remote::DT7::Remote> Remote_{};
+
+    uint32_t state_start_ms_ = 0;
+    uint32_t ready_start_ms_ = 0;
+    bool ready_timing_ = false;
+
+    uint32_t last_shot_count_ = 0;
+    
+    bool initialized_ = false;
+};
+
+}  // namespace shoot

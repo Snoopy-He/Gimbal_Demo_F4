@@ -1,4 +1,5 @@
-#include "shoot.hpp"
+ #include "shoot.hpp"
+#include "fric.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -6,8 +7,65 @@
 namespace shoot {
 
 namespace {
-constexpr uint32_t kMaxElapsedMs = 10;
+Shoot::Config_t ShootConfig() {
+    Shoot::Config_t config{};
+    auto& left = config.fric_config.motor_left;
+    left.motor_type = motor::MotorType_t::M3508;
+    left.Control_Mode = motor::ControlMode::SPEED;
+    left.fb_topic = "/fric_l/fb";
+    left.cmd_topic = "/fric_l/torque_cmd";
+    // 左摩擦轮速度环 PID。
+    left.spd_kp = 0.01f;
+    left.spd_ki = 0.0001f;
+    left.spd_kd = 0.0f;
+    left.spd_i_limit = 1000000.0f;
+    left.Max_Speed = 1000.0f;
+    left.Max_Torque = 0.3f;
+
+    auto& right = config.fric_config.motor_right;
+    right.motor_type = motor::MotorType_t::M3508;
+    right.Control_Mode = motor::ControlMode::SPEED;
+    right.fb_topic = "/fric_r/fb";
+    right.cmd_topic = "/fric_r/torque_cmd";
+    // 右摩擦轮速度环 PID。
+    right.spd_kp = 0.01f;
+    right.spd_ki = 0.0001f;
+    right.spd_kd = 0.0f;
+    right.spd_i_limit = 1000000.0f;
+    right.Max_Speed = 1000.0f;
+    right.Max_Torque = 0.3f;
+
+    auto& ramm = config.ramm_config.motor_config;
+    ramm.motor_type = motor::MotorType_t::M2006;
+    ramm.Control_Mode = motor::ControlMode::POSITION;
+    ramm.fb_topic = "/ramm/fb";
+    ramm.cmd_topic = "/ramm/torque_cmd";
+    // 拨弹盘位置环 PID。
+    ramm.pos_kp = 30.0f;
+    ramm.pos_ki = 0.0f;
+    ramm.pos_kd = 0.0f;
+    ramm.pos_i_limit = 0.0f;
+    // 拨弹盘速度环 PID。8
+    ramm.spd_kp = 0.012f;
+    ramm.spd_ki = 0.00012f;
+    ramm.spd_kd = 0.0f;
+    ramm.spd_i_limit = 0.0f;
+    ramm.Max_Speed = 1000.0f;
+    ramm.wrap_angle = false;
+    ramm.Max_Torque = 0.05f;
+
+    config.fric_config.Max_Target_Speed_ = 620.0f;
+    config.ramm_config.Shot_Tolerance_ = 0.5f;   // 2.9°，0.02 太紧，容易被齿隙卡住
+    config.ramm_config.Shot_Timeout_MS_ = 800;    // 必须大于单步物理时间
+    config.ramm_config.Unjam_MS_ = 500;
+    config.ramm_config.Jam_Detect_MS_ = 150;
+    config.ramm_config.Max_Jam_Retry_ = 2;
+
+    return config;
+}
 }  // namespace
+
+Shoot::Shoot() : Shoot(ShootConfig()) {}
 
 Shoot::Shoot(const Config_t& config)
     : config_(config),
@@ -15,7 +73,6 @@ Shoot::Shoot(const Config_t& config)
       Ramm_(config.ramm_config) {
     ASSERT(config_.Fire_Speed_ > 0.0f);
     ASSERT(config_.Ready_Ratio_ > 0.0f && config_.Ready_Ratio_ <= 1.0f);
-    ASSERT(config_.Fire_Speed_ <= config_.fric_config.Max_Target_Speed_);
 }
 
 bool Shoot::Shoot_Init(uint32_t now_ms) {
@@ -23,194 +80,55 @@ bool Shoot::Shoot_Init(uint32_t now_ms) {
     if (!Ramm_.Init(now_ms)) return false;  // 再拨弹盘
 
     if (!initialized_) {
-        state_ = State::Disabled;
         state_start_ms_ = now_ms;
         last_shot_count_ = Ramm_.GetShotCount();
         initialized_ = true;
     }
+    Ramm_.SetFireRateHz(15.0f);
     return true;
 }
 
-void Shoot::Shoot_Loop(uint32_t now_ms, const Input& input) {
-    if (!initialized_) return;
-
-    // 子层每拍都必须跑，即使整机 Fault（它们内部会输出 0 扭矩）
-    Fric_.Loop(now_ms);
-    Ramm_.Loop(now_ms);
-
-    // 计数变化用于连发限流
-    const uint32_t shots = Ramm_.GetShotCount();
-    if (shots != last_shot_count_) {
-        const uint32_t delta = shots - last_shot_count_;
-        burst_count_ = static_cast<uint8_t>(
-            std::min<uint32_t>(static_cast<uint32_t>(burst_count_) + delta, 255U));
-        last_shot_count_ = shots;
-    }
-
-    // ---- 最高优先级：急停 / 复位 ----
-    if (input.emergency_stop) {
-        EmergencyStop();
+void Shoot::GetTargets(uint32_t now_ms) {
+    if (!Remote_.Update(now_ms)) {      // 掉线：关摩擦轮、停拨弹
+        Fric_.Close();
+        Ramm_.Ceasefire();
         return;
     }
-    if (input.reset) {
-        ClearFault(now_ms);
-        return;
+    const auto& channels = Remote_.GetRemote();
+    if (channels.s[1] == Module::Remote::DT7::UP) Fric_.ON();
+    else Fric_.Close();
+
+    if (Fric_.DetectState() == fric::State::ON && channels.ch[3] > 0.7){
+        Ramm_.Fire();
     }
-
-    const FireMode mode = input.rc_online ? input.mode : FireMode::Safe;
-
-    // ---- 故障聚合：任一子机构报错，整机进 Fault ----
-    if (state_ != State::Fault) {
-        if (Fric_.HasFault() || Ramm_.GetState() == ramm::Ramm_C::State::Fault) {
-            Enter(State::Fault, now_ms);
-        }
-    }
-
-    if (state_ == State::Fault) {
-        Fric_.SetSpeed(0.0f);
-        Ramm_.SetFiring(false);
-        single_pending_ = false;
-        last_mode_ = mode;
-        return;
-    }
-
-    // 单发：进入 Single 的那个边沿记一发
-    if (mode == FireMode::Single && last_mode_ != FireMode::Single) {
-        single_pending_ = true;
-    }
-    last_mode_ = mode;
-
-    switch (state_) {
-        case State::Disabled:
-            Fric_.SetSpeed(0.0f);
-            Ramm_.SetFiring(false);
-            single_pending_ = false;
-            if (mode != FireMode::Safe) Enter(State::Spinup, now_ms);
-            return;
-
-        case State::Spinup:
-            Fric_.SetSpeed(config_.Fire_Speed_);
-            Ramm_.SetFiring(false);
-            if (Fric_At_Speed()) {
-                if (!ready_timing_) {
-                    ready_timing_ = true;
-                    ready_start_ms_ = now_ms;
-                } else if (now_ms - ready_start_ms_ >= config_.Ready_Hold_MS_) {
-                    Enter(State::Ready, now_ms);
-                }
-            } else {
-                ready_timing_ = false;
-            }
-            if (state_ == State::Spinup &&
-                now_ms - state_start_ms_ >= config_.Spinup_Timeout_MS_) {
-                Enter(State::Fault, now_ms);   // 起不来：电机或轮子有问题
-            }
-            return;
-
-        case State::Ready:
-            Fric_.SetSpeed(config_.Fire_Speed_);
-            if (!Fric_At_Speed()) {            // 打滑/掉速：退回重判
-                Enter(State::Spinup, now_ms);
-                return;
-            }
-            if (mode == FireMode::Safe) {
-                Enter(State::Cooldown, now_ms);
-                return;
-            }
-            if (mode == FireMode::Single) {
-                Ramm_.SetFiring(false);
-                if (single_pending_ && Burst_Allows(now_ms)) {
-                    Ramm_.FireOnce();
-                    single_pending_ = false;
-                }
-            } else {
-                Ramm_.SetFiring(Burst_Allows(now_ms));
-            }
-            return;
-
-        case State::Cooldown:
-            Fric_.SetSpeed(config_.Fire_Speed_);   // 保持转速，只是不发弹
-            Ramm_.SetFiring(false);
-            single_pending_ = false;
-            if (mode != FireMode::Safe) {
-                Enter(State::Ready, now_ms);
-            } else if (now_ms - cooldown_start_ms_ >= config_.Cooldown_MS_) {
-                Enter(State::Disabled, now_ms);
-            }
-            return;
-
-        case State::Fault:
-            return;
+    else if (Fric_.DetectState() == fric::State::ON && channels.ch[3] < 0.7){
+        Ramm_.Ceasefire();
     }
 }
 
-bool Shoot::Fric_At_Speed() const {
+void Shoot::Shoot_Loop(uint32_t now_ms) {
+    GetTargets(now_ms);
+
+    Fric_.Loop(now_ms);
+    Ramm_.Loop(now_ms);
+}
+
+bool Shoot::Ready_To_Fire() const {     //摩擦轮达速，允许发射
     const float threshold = config_.Fire_Speed_ * config_.Ready_Ratio_;
     const float left = std::abs(Fric_.GetLeftFeedback().Speed);
     const float right = std::abs(Fric_.GetRightFeedback().Speed);
     return std::min(left, right) >= threshold;
 }
 
-bool Shoot::Burst_Allows(uint32_t now_ms) {
-    if (config_.Burst_Shots_ == 0) return true;
-    if (burst_window_start_ms_ == 0 ||
-        now_ms - burst_window_start_ms_ >= config_.Burst_Window_MS_) {
-        burst_window_start_ms_ = now_ms;
-        burst_count_ = 0;
-    }
-    return burst_count_ < config_.Burst_Shots_;
-}
-
-void Shoot::Enter(State next, uint32_t now_ms) {
-    if (state_ == next) return;
-    state_ = next;
-    state_start_ms_ = now_ms;
-    ready_timing_ = false;
-
-    switch (next) {
-        case State::Disabled:
-            Fric_.SetSpeed(0.0f);
-            Ramm_.SetFiring(false);
-            single_pending_ = false;
-            break;
-        case State::Cooldown:
-            cooldown_start_ms_ = now_ms;
-            Ramm_.SetFiring(false);
-            break;
-        case State::Fault:
-            Fric_.SetSpeed(0.0f);
-            Ramm_.SetFiring(false);
-            single_pending_ = false;
-            Ramm_.EmergencyStop();   // 拨弹盘硬停，避免顶弹
-            break;
-        default:
-            break;
-    }
-}
-
-void Shoot::EmergencyStop() {
-    if (!initialized_) return;
-    Fric_.SetSpeed(0.0f);
-    Fric_.Enable(false);
-    Ramm_.EmergencyStop();
-    single_pending_ = false;
-    state_ = State::Fault;
-}
-
 void Shoot::ClearFault(uint32_t now_ms) {
     Fric_.ClearFault();
-    Fric_.Enable(true);
+    Fric_.Enable();
     Ramm_.ClearFault(now_ms);
-    burst_count_ = 0;
-    burst_window_start_ms_ = 0;
-    single_pending_ = false;
-    last_mode_ = FireMode::Safe;
     last_shot_count_ = Ramm_.GetShotCount();
-    Enter(State::Disabled, now_ms);
 }
 
 bool Shoot::IsReady() const {
-    return state_ == State::Ready && Fric_At_Speed();
+    return Ready_To_Fire();
 }
 
 }  // namespace shoot
