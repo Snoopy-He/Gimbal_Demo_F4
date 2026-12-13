@@ -233,7 +233,8 @@ void Motor_C::ClearFault() {
     PublishDmMode(DMMotor::CommandKind::CLEAR_ERROR);
 }
 
-void Motor_C::Clear(){
+void Motor_C::Clear(uint32_t now_ms){
+    RefreshFeedback(now_ms);
     pid_.ResetAll();
     config_.Torque_Command = 0.0f;
     PublishTorque(0.0f);

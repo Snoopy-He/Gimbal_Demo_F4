@@ -92,9 +92,17 @@ void Shoot::GetTargets(uint32_t now_ms) {
     if (!Remote_.Update(now_ms)) {      // 掉线：关摩擦轮、停拨弹
         Fric_.Close();
         Ramm_.Ceasefire();
+        armed_ = false;
         return;
     }
     const auto& channels = Remote_.GetRemote();
+
+    // 必须看到扳机松开（ch[3] < 0.2）才重新武装。
+    // 掉线恢复后即使扳机还按着，也不会立刻开火。
+    if (channels.ch[3] < 0.2f) {
+        armed_ = true;
+    }
+
     if (channels.s[1] == Module::Remote::DT7::UP) Fric_.ON();
     else Fric_.Close();
 

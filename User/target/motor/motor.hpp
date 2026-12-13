@@ -130,7 +130,7 @@ public:
     void Enable();
     void ClearFault();
     bool RefreshFeedback(uint32_t now_ms);
-    void Clear();
+    void Clear(uint32_t now_ms);
 
     const Feedback& GetFeedback() const {
         return feedback_;

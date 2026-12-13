@@ -46,6 +46,7 @@ private:
     uint32_t target_timeout_ms_ = 100;
     bool target_received_ = false;
     bool imu_received_ = false;
+    bool remote_online_ = false;
     bool initialized_ = false;
 };
 

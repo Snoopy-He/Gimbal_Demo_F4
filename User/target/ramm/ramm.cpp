@@ -61,8 +61,6 @@ void Ramm_C::Loop(uint32_t now_ms) {
             return;
 
         case State::Idle: {   //预位待发
-            //MotorClear();
-            //motor_.RefreshFeedback(now_ms);
             if (Firing_) {
                 State_ = State::ON;
                 shot_target_ = motor_.SetCurrentAngle(); // 从当前角起算一格
@@ -75,7 +73,7 @@ void Ramm_C::Loop(uint32_t now_ms) {
                 motor_.Motor_Loop(shot_target_, now_ms);
             }
             else{
-                MotorClear();
+                MotorClear(now_ms);
             }
             return;
         }
@@ -116,6 +114,9 @@ void Ramm_C::Loop(uint32_t now_ms) {
 }
 
 void Ramm_C::SetFireRateHz(float hz) {
+    if (!std::isfinite(hz) || hz < 1.0f) {
+        hz = 1.0f;                     // 0/负数/非法值统一按 1 Hz 处理
+    }
     const float requested = 1000.0f / hz;
 
     // 机构物理下限：一个弹位至少要走 Rad_Per_Ball_ / Max_Speed_ 秒
@@ -154,8 +155,8 @@ bool Ramm_C::IsReady() const {
     return initialized_ && State_ != State::Fault && !Firing_ && motor_.IsReady();
 }
 
-void Ramm_C::MotorClear(){
-    motor_.Clear();
+void Ramm_C::MotorClear(uint32_t now_ms){
+    motor_.Clear(now_ms);
 }
 
 }  // namespace ramm

@@ -61,7 +61,7 @@ void ShootTask(void*) {
         shoot->Shoot_Loop(now_ms);
         if (now_ms - last_print_ms >= 20U) {
             last_print_ms = now_ms;
-            PrintFricSpeed(*shoot);
+            //PrintFricSpeed(*shoot);
         }
         LibXR::Thread::SleepUntil(loop_start, 1);
     }

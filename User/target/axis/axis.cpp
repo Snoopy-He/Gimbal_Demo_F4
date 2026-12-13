@@ -31,7 +31,11 @@ Axis_C::Axis_C(const Config_t& config)
 
     config_.Min_Angle_ = Wrap2Pi(config_.Min_Angle_);
     config_.Max_Angle_ = Wrap2Pi(config_.Max_Angle_);
-    Width_ = WrapPositive(config_.Max_Angle_ - config_.Min_Angle_);
+
+    const float raw_width = config_.Max_Angle_ - config_.Min_Angle_;
+    Unlimited_ = (raw_width >= static_cast<float>(LibXR::TWO_PI));
+    Width_ = Unlimited_ ? static_cast<float>(LibXR::TWO_PI)
+                        : WrapPositive(raw_width);
 }
 
 bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
@@ -85,16 +89,42 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
 }
 
 bool Axis_C::InRange(float angle_rad) const {                       //判断是否在范围内
+    if (Unlimited_) return true;
     return WrapPositive(angle_rad - config_.Min_Angle_) <= Width_;
 }
 
-float Axis_C::ClampToRing(float angle_rad) const {    //越界就近吸附
-    const float rel = WrapPositive(angle_rad - config_.Min_Angle_);
-    if (rel <= Width_) {return angle_rad;}
-    // 越界：比较到 Min 和到 Max 的环形距离，就近吸附
-    const float to_min = static_cast<float>(LibXR::TWO_PI) - rel;
-    const float to_max = rel - Width_;
-    return (to_min <= to_max) ? config_.Min_Angle_ : config_.Max_Angle_;
+float Axis_C::ClampToRing(float angle_rad){    //越界就近吸附
+    if (Unlimited_) return Wrap2Pi(angle_rad);
+
+    constexpr float kHysteresis = 0.02f;   // ~1.1°，退出回差
+    constexpr float kEncSign    = -1.0f;   // 编码器增量方向 / 闭环角增量方向
+
+    const float enc = Motor_.GetFeedback().Angle;
+
+    switch (LimitState_) {
+        case LimitState::Normal:
+            if (enc >= config_.Max_Angle_)      LimitState_ = LimitState::OverMax;
+            else if (enc <= config_.Min_Angle_) LimitState_ = LimitState::UnderMin;
+            break;
+        case LimitState::OverMax:
+            if (enc < config_.Max_Angle_ - kHysteresis) LimitState_ = LimitState::Normal;
+            break;
+        case LimitState::UnderMin:
+            if (enc > config_.Min_Angle_ + kHysteresis) LimitState_ = LimitState::Normal;
+            break;
+    }
+
+    if (LimitState_ == LimitState::Normal) return angle_rad;
+
+    // 限位态：把目标增量限制在编码器剩余行程内，只放行往内走
+    const float delta_enc = (angle_rad - IMU_Data_.Angle) * kEncSign;
+    float target_enc = enc + delta_enc;
+    if (LimitState_ == LimitState::OverMax) {
+        target_enc = std::min(target_enc, config_.Max_Angle_);
+    } else {
+        target_enc = std::max(target_enc, config_.Min_Angle_);
+    }
+    return IMU_Data_.Angle + (target_enc - enc) * kEncSign;
 }
 
 void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data* imu_data) {
@@ -104,8 +134,14 @@ void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data* imu_da
     const uint32_t elapsed_ms = std::min<uint32_t>(now_ms - last_update_ms_,10U);
     last_update_ms_ = now_ms;
 
+    if (Protect){
+        MotorClear(now_ms);
+        Target_Angle_ = ClampToRing(IMU_Data_.Angle);
+        return;
+    }
+
     normalized_input = std::clamp(normalized_input, -1.0f, 1.0f);
-    Target_Angle_ -= normalized_input * config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * 0.015f;
+    Target_Angle_ += normalized_input * config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * config_.Control_Sensity * config_.Remote_Polarity;
     Target_Angle_ = ClampToRing(Target_Angle_);
 
     Motor_.SetExternalAngle(IMU_Data_.Angle);
@@ -116,8 +152,8 @@ void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data* imu_da
     Motor_.Motor_Loop(Target_Angle_, now_ms);
 }
 
-void Axis_C::MotorClear(){
-    Motor_.Clear();
+void Axis_C::MotorClear(uint32_t now_ms){
+    Motor_.Clear(now_ms);
 }
 
 bool Axis_C::IsReady() const {

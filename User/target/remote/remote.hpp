@@ -18,7 +18,7 @@ struct RemoteInput {
 template <typename Decoder>
 class Remote_C {
 public:
-    explicit Remote_C(const char* topic_name = "/remote", uint32_t timeout_ms = 100);
+    explicit Remote_C(const char* topic_name = "/remote", uint32_t timeout_ms = 200);
 
     // Drain queued frames and return normalized stick inputs. Stale input is zeroed.
     bool Update(uint32_t now_ms);

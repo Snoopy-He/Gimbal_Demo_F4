@@ -54,10 +54,10 @@ void GimbalTask(void*) {
     uint32_t last_print_ms = start_ms;
     const auto finish_period = [&](auto loop_start) {
         const uint32_t now_ms = static_cast<uint32_t>(loop_start);
-        if (gimbal && now_ms - last_print_ms >= 50U) {
+        if (gimbal &&now_ms - last_print_ms >= 50U) {
             last_print_ms = now_ms;
             //PrintEncoderAngles(*gimbal);
-          //PrintPitchTorque(*gimbal);
+            PrintPitchTorque(*gimbal);
             //PrintYawTorque(*gimbal);
         }
         LibXR::Thread::SleepUntil(loop_start, 1);

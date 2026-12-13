@@ -44,11 +44,16 @@ void Fric_C::Enable() {
 
 void Fric_C::ClearFault() {
     fault_latched_ = false;
+    Ramp_Target_ = std::max(std::abs(left_.GetFeedback().Speed),std::abs(right_.GetFeedback().Speed));
     left_.ClearFault();
     right_.ClearFault();
 }
 
 void Fric_C::ON(){
+    if (Desired_Speed_ <= 0.0f) {        // 只在 0 → 非0 的沿接一次转速
+        Ramp_Target_ = std::max(std::abs(left_.GetFeedback().Speed),
+                                std::abs(right_.GetFeedback().Speed));
+    }
     Desired_Speed_ = config_.Max_Target_Speed_;
 }
 
@@ -61,7 +66,7 @@ void Fric_C::Loop(uint32_t now_ms) {
     if (!healthy) fault_latched_ = true;
 
     if (fault_latched_) {
-        Ramp_Target_ = 0.0f;
+        Ramp_Target_ = std::max(std::abs(left_.GetFeedback().Speed),std::abs(right_.GetFeedback().Speed));
         left_.Motor_Loop(0.0f, now_ms);
         right_.Motor_Loop(0.0f, now_ms);
         return;
@@ -69,7 +74,7 @@ void Fric_C::Loop(uint32_t now_ms) {
 
     if (Desired_Speed_ <= 0.0f){
         Ramp_Target_ = 0.0f;
-        MotorClear();
+        MotorClear(now_ms);
         left_.RefreshFeedback(now_ms);
         right_.RefreshFeedback(now_ms);
         return;
@@ -113,9 +118,9 @@ State Fric_C::DetectState() const {
     return State::ON;
 }
 
-void Fric_C::MotorClear(){
-    left_.Clear();
-    right_.Clear();
+void Fric_C::MotorClear(uint32_t now_ms){
+    left_.Clear(now_ms);
+    right_.Clear(now_ms);
 }
 
 }  // namespace fric

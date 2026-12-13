@@ -52,7 +52,7 @@ public:
     void ClearFault(uint32_t now_ms);
 
     bool IsReady() const;
-    void MotorClear();
+    void MotorClear(uint32_t now_ms);
     State GetState() const { return State_; }
     uint32_t GetShotCount() const { return shot_count_; }
     const motor::Feedback& GetFeedback() const { return motor_.GetFeedback(); }

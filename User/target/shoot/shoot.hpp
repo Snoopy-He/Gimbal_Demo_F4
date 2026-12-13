@@ -55,6 +55,7 @@ private:
     uint32_t state_start_ms_ = 0;
     uint32_t ready_start_ms_ = 0;
     bool ready_timing_ = false;
+    bool armed_ = false;    //扳机松开过，允许开火
 
     uint32_t last_shot_count_ = 0;
     

@@ -19,22 +19,24 @@ axis::Config_t YawAxisConfig() {
     motor_config.queue_depth = 8;
     motor_config.Control_Mode = motor::ControlMode::POSITION;
     motor_config.angle_source = motor::LoopSource::IMU;
-    motor_config.pos_kp = 55.0f;
+    motor_config.pos_kp = 50.0f;
     motor_config.pos_ki = 0.0f;
     motor_config.pos_kd = 0.0f;
     motor_config.pos_i_limit = 0.0f;
     motor_config.Max_Speed = 10000.0f;    
-    motor_config.spd_kp = 1.5f;
-    motor_config.spd_ki = 0.2f;
+    motor_config.spd_kp = 1.2f;
+    motor_config.spd_ki = 0.12f;
     motor_config.spd_kd = 0.0f;
-    motor_config.spd_i_limit = 10000.0f;
-    motor_config.Max_Torque = 4.0f;
+    motor_config.spd_i_limit = 1000.0f;
+    motor_config.Max_Torque = 10.0f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
-    config.IMU_Polarity = false;
-    config.Min_Angle_ = -1.7f;
-    config.Max_Angle_ = 1.7f;
+    config.IMU_Polarity = 1.0f;
+    config.Min_Angle_ = -3.1415926f;
+    config.Max_Angle_ = 3.1415926f;
+    config.Remote_Polarity = -1.0f;
+    config.Control_Sensity = 0.02f;
     return config;
 }
 
@@ -58,13 +60,15 @@ axis::Config_t PitchAxisConfig() {
     motor_config.spd_ki = 0.9f;
     motor_config.spd_kd = 0.0f;
     motor_config.spd_i_limit = 10000.0f;
-    motor_config.Max_Torque = 4.0f;
+    motor_config.Max_Torque = 10.0f;
     motor_config.Max_Temperature = 80.0f;
     motor_config.Feedback_Timeout_MS = 100;
 
-    config.IMU_Polarity = true;
+    config.IMU_Polarity = -1.0f;
     config.Min_Angle_ = -0.26f;
     config.Max_Angle_ = 0.44f;
+    config.Remote_Polarity = 1.0f;
+    config.Control_Sensity = 0.02f;
     return config;
 }
 
@@ -90,11 +94,21 @@ bool Gimbal::Gimbal_Init(uint32_t now_ms) {
 }
 
 bool Gimbal::Gimbal_GetTargets(uint32_t now_ms) {
-    remote::RemoteInput remote_input{};
-    if (Remote_.Update(now_ms)) remote_input = Remote_.GetRemote();
+    const bool online = Remote_.Update(now_ms);
+    if (online) {
+        const remote::RemoteInput& input = Remote_.GetRemote();
+        yaw_target_ = input.ch[0];
+        pitch_target_ = input.ch[1];
+    } else {
+        // 掉线：输入清零 = 轴目标角不动，原地保持（不释放、不回中）
+        yaw_target_ = 0.0f;
+        pitch_target_ = 0.0f;
+    }
 
-    yaw_target_ = remote_input.ch[0];  // Apply a low-pass filter to smooth the input
-    pitch_target_ = remote_input.ch[1];
+    if (online != remote_online_) {
+        remote_online_ = online;   // 掉线/恢复的边沿，可在这里打印或计数
+    }
+
     last_target_ms_ = now_ms;
     target_received_ = true;
     return true;
@@ -124,12 +138,16 @@ bool Gimbal::Gimbal_SafetyCheck(uint32_t now_ms) {
     const bool yaw_ready = Yaw_Axis_->IsReady();
     const bool pitch_ready = Pitch_Axis_->IsReady();
 
-    if (!target_fresh || !yaw_ready || !pitch_ready) {
+    if (!remote_online_ || !target_fresh || !yaw_ready || !pitch_ready) {
         yaw_target_ = 0.0f;
         pitch_target_ = 0.0f;
+        Yaw_Axis_->SetProtect(true); 
+        Pitch_Axis_->SetProtect(true);
         return false;
     }
 
+    Yaw_Axis_->SetProtect(false); 
+    Pitch_Axis_->SetProtect(false);
     return true;
 }
 
@@ -138,9 +156,9 @@ void Gimbal::Gimbal_Loop(uint32_t now_ms) {
 
     Gimbal_GetTargets(now_ms);
     Gimbal_GetIMU(now_ms);
-
     Gimbal_SafetyCheck(now_ms);
-  //Pitch_Axis_->SetTorqueFeedforward(1.0*std::cos(Pitch_IMU_.Angle));   //pitch重力补偿前馈（临时）
+    
+    Pitch_Axis_->SetTorqueFeedforward(1.5*std::cos(Pitch_IMU_.Angle));   //pitch重力补偿前馈（临时）
     Yaw_Axis_->Axis_Loop(yaw_target_, now_ms, &Yaw_IMU_);
     Pitch_Axis_->Axis_Loop(pitch_target_, now_ms, &Pitch_IMU_);
 }

@@ -35,7 +35,7 @@ public:
     void Enable();
     void ClearFault();
     bool IsReady() const;
-    void MotorClear();
+    void MotorClear(uint32_t now_ms);
     bool HasFault() const { return fault_latched_; }
 
     // 只读状态检测：不计发、不改目标、不改斜坡，纯查询，可在任意任务里调用
