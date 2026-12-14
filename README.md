@@ -21,6 +21,20 @@ git submodule update --init --recursive
 头文件引用的修改；来源版本记录在 `xrobot.lock`。编译无需访问阿里云模块仓库。
 `Modules/CMakeLists.txt` 和 `User/xrobot_main.hpp` 也随仓库提供。
 
+### 在两台电脑上核对 Git 版本
+
+在各自的仓库根目录执行以下只读命令。
+
+```powershell
+git rev-parse HEAD
+git submodule status --recursive
+git status --short --ignore-submodules=none
+```
+
+先比较两台电脑的主仓库提交号。提交号相同时，再看子模块状态行的首字符。
+空格表示版本与主仓库记录一致，减号表示尚未初始化，加号表示检出的版本不同，
+字母 U 表示合并冲突。最后一条命令用于检查本地改动，也会列出未跟踪且未被忽略的文件。
+
 ## 构建
 
 安装 CMake（3.22 或更新版本）、Ninja 和支持 C++23 的 Arm GNU Toolchain，

@@ -4,3 +4,6 @@ mx.scratch
 # XRobot module snapshots and generated entry files are versioned so a checkout
 # can build without access to the private module repositories.
 /Modules/scu-hotpot/*/.github/
+
+# Local editor snapshots
+/.history/
