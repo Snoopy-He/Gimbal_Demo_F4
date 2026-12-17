@@ -26,47 +26,47 @@ float Axis_C::WrapPositive(float angle) {
 }
 
 Axis_C::Axis_C(const Config_t& config)
-    : Motor_(AxisConfigSet(config)),config_(config) {
-    ASSERT(config_.Max_Target_Speed_ > 0.0f);
+    : Motor_(AxisConfigSet(config)),Config_(config) {
+    ASSERT(Config_.Max_Target_Speed_ > 0.0f);
 
-    config_.Min_Angle_ = Wrap2Pi(config_.Min_Angle_);
-    config_.Max_Angle_ = Wrap2Pi(config_.Max_Angle_);
+    Config_.Min_Angle_ = Wrap2Pi(Config_.Min_Angle_);
+    Config_.Max_Angle_ = Wrap2Pi(Config_.Max_Angle_);
 
-    const float raw_width = config_.Max_Angle_ - config_.Min_Angle_;
+    const float raw_width = Config_.Max_Angle_ - Config_.Min_Angle_;
     Unlimited_ = (raw_width >= static_cast<float>(LibXR::TWO_PI));
     Width_ = Unlimited_ ? static_cast<float>(LibXR::TWO_PI)
                         : WrapPositive(raw_width);
 }
 
-bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
+bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data_t* imu_data) {
     const bool ready = Motor_.RefreshFeedback(now_ms);
     const bool is_dm = motor::Motor_C::ManufacturerTypeSet(
-        config_.motor_config.motor_type) == motor::ManufacturerType_t::DM;
+        Config_.motor_config.motor_type) == motor::ManufacturerType_t::DM;
     const bool one_to_four = Motor_.IsDmOneToFour();
     if (one_to_four) {
         const auto fault = Motor_.GetFault();
-        if (fault == motor::Fault::OVERTEMP) {
+        if (fault == motor::Fault_t::OVERTEMP) {
             return false;
         }
         // Keep the current command fresh while either axis is initializing.
         // A zero-current frame can start feedback without requesting motion.
-        if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 10U) {
+        if (!Enabled_Requested_ || now_ms - Last_Enable_Request_Ms_ >= 10U) {
             Motor_.Enable();
-            enabled_requested_ = true;
-            last_enable_request_ms_ = now_ms;
+            Enabled_Requested_ = true;
+            Last_Enable_Request_Ms_ = now_ms;
         }
-    } else if (is_dm && !initialized_) {
+    } else if (is_dm && !Initialized_) {
         // A disabled DM motor may not send feedback until it receives ENABLE.
         // Do not run the position loop until fresh feedback confirms enable.
         const auto fault = Motor_.GetFault();
-        if (fault == motor::Fault::OVERTEMP) {
+        if (fault == motor::Fault_t::OVERTEMP) {
             return false;
         }
         if (!ready || !Motor_.IsFeedbackEnabled()) {
-            if (!enabled_requested_ || now_ms - last_enable_request_ms_ >= 500U) {
+            if (!Enabled_Requested_ || now_ms - Last_Enable_Request_Ms_ >= 500U) {
                 Motor_.Enable();
-                enabled_requested_ = true;
-                last_enable_request_ms_ = now_ms;
+                Enabled_Requested_ = true;
+                Last_Enable_Request_Ms_ = now_ms;
             }
             return false;
         }
@@ -79,18 +79,18 @@ bool Axis_C::Axis_Init(uint32_t now_ms, const IMU_Data* imu_data) {
         Motor_.SetExternalSpeed(IMU_Data_.Speed);
     }
 
-    if (!initialized_) {
+    if (!Initialized_) {
         Target_Angle_ = Motor_.SetCurrentAngle();   // ← 现在拿到的才是真实角
-        if (!is_dm || !enabled_requested_) Motor_.Enable();
-        initialized_ = true;
+        if (!is_dm || !Enabled_Requested_) Motor_.Enable();
+        Initialized_ = true;
     }
-    last_update_ms_ = now_ms;
+    Last_Update_Ms_ = now_ms;
     return true;
 }
 
 bool Axis_C::InRange(float angle_rad) const {                       //判断是否在范围内
     if (Unlimited_) return true;
-    return WrapPositive(angle_rad - config_.Min_Angle_) <= Width_;
+    return WrapPositive(angle_rad - Config_.Min_Angle_) <= Width_;
 }
 
 float Axis_C::ClampToRing(float angle_rad){    //越界就近吸附
@@ -102,52 +102,52 @@ float Axis_C::ClampToRing(float angle_rad){    //越界就近吸附
     const float enc = Motor_.GetFeedback().Angle;
 
     switch (LimitState_) {
-        case LimitState::Normal:
-            if (enc >= config_.Max_Angle_)      LimitState_ = LimitState::OverMax;
-            else if (enc <= config_.Min_Angle_) LimitState_ = LimitState::UnderMin;
+        case LimitState_t::Normal:
+            if (enc >= Config_.Max_Angle_)      LimitState_ = LimitState_t::OverMax;
+            else if (enc <= Config_.Min_Angle_) LimitState_ = LimitState_t::UnderMin;
             break;
-        case LimitState::OverMax:
-            if (enc < config_.Max_Angle_ - kHysteresis) LimitState_ = LimitState::Normal;
+        case LimitState_t::OverMax:
+            if (enc < Config_.Max_Angle_ - kHysteresis) LimitState_ = LimitState_t::Normal;
             break;
-        case LimitState::UnderMin:
-            if (enc > config_.Min_Angle_ + kHysteresis) LimitState_ = LimitState::Normal;
+        case LimitState_t::UnderMin:
+            if (enc > Config_.Min_Angle_ + kHysteresis) LimitState_ = LimitState_t::Normal;
             break;
     }
 
-    if (LimitState_ == LimitState::Normal) return angle_rad;
+    if (LimitState_ == LimitState_t::Normal) return angle_rad;
 
     // 限位态：把目标增量限制在编码器剩余行程内，只放行往内走
     const float delta_enc = (angle_rad - IMU_Data_.Angle) * kEncSign;
     float target_enc = enc + delta_enc;
-    if (LimitState_ == LimitState::OverMax) {
-        target_enc = std::min(target_enc, config_.Max_Angle_);
+    if (LimitState_ == LimitState_t::OverMax) {
+        target_enc = std::min(target_enc, Config_.Max_Angle_);
     } else {
-        target_enc = std::max(target_enc, config_.Min_Angle_);
+        target_enc = std::max(target_enc, Config_.Min_Angle_);
     }
     return IMU_Data_.Angle + (target_enc - enc) * kEncSign;
 }
 
-void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data* imu_data) {
-    if (!initialized_) {return;}
+void Axis_C::Axis_Loop(float normalized_input, uint32_t now_ms, IMU_Data_t* imu_data) {
+    if (!Initialized_) {return;}
     ReceiveIMUFeedback(imu_data);
     
-    const uint32_t elapsed_ms = std::min<uint32_t>(now_ms - last_update_ms_,10U);
-    last_update_ms_ = now_ms;
+    const uint32_t elapsed_ms = std::min<uint32_t>(now_ms - Last_Update_Ms_,10U);
+    Last_Update_Ms_ = now_ms;
 
-    if (Protect){
+    if (Protect_){
         MotorClear(now_ms);
         Target_Angle_ = ClampToRing(IMU_Data_.Angle);
         return;
     }
 
     normalized_input = std::clamp(normalized_input, -1.0f, 1.0f);
-    Target_Angle_ += normalized_input * config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * config_.Control_Sensity * config_.Remote_Polarity;
+    Target_Angle_ += normalized_input * Config_.Max_Target_Speed_ * static_cast<float>(elapsed_ms) * Config_.Control_Sensitivity * Config_.Remote_Polarity;
     Target_Angle_ = ClampToRing(Target_Angle_);
 
     Motor_.SetExternalAngle(IMU_Data_.Angle);
     Motor_.SetExternalSpeed(IMU_Data_.Speed);
-    Motor_.SetSpeedFeedforward(SpeedForward);
-    Motor_.SetTorqueFeedforward(TorqueForward);
+    Motor_.SetSpeedFeedforward(Speed_Forward_);
+    Motor_.SetTorqueFeedforward(Torque_Forward_);
 
     Motor_.Motor_Loop(Target_Angle_, now_ms);
 }
@@ -161,14 +161,14 @@ bool Axis_C::IsReady() const {
 }
 
 void Axis_C::SetSpeedFeedforward(float speed){
-    SpeedForward = speed;
+    Speed_Forward_ = speed;
 }
 
 void Axis_C::SetTorqueFeedforward(float torque){
-    TorqueForward = torque;
+    Torque_Forward_ = torque;
 }
 
-const motor::Feedback& Axis_C::GetFeedback() const {
+const motor::Feedback_t& Axis_C::GetFeedback() const {
     return Motor_.GetFeedback();
 }
 
@@ -176,4 +176,4 @@ float Axis_C::GetTorqueCommand() const {
     return Motor_.GetTorqueCommand();
 }
 
-}  // namespace Axis
+}  // namespace axis

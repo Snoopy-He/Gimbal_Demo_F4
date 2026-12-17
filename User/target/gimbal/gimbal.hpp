@@ -14,7 +14,7 @@ namespace gimbal {
 // Switch both to Module::Remote::ET08A::Remote when using the ET08A decoder.
 using RemoteDecoder = Module::Remote::DT7::Remote;
 
-class Gimbal {
+class Gimbal_C {
 public:
     bool Gimbal_Init(uint32_t now_ms);
     bool Gimbal_GetTargets(uint32_t now_ms);
@@ -22,9 +22,9 @@ public:
     void Gimbal_Loop(uint32_t now_ms);
     bool Gimbal_SafetyCheck(uint32_t now_ms);
 
-    const motor::Feedback* GetYawFeedback() const;
-    const motor::Feedback* GetPitchFeedback() const;
-    const imu::eulerangles* GetEulerAngles() const;
+    const motor::Feedback_t* GetYawFeedback() const;
+    const motor::Feedback_t* GetPitchFeedback() const;
+    const imu::EulerAngles_t* GetEulerAngles() const;
     float GetYawTargetAngle() const;
     float GetYawCommandTorque() const;
     float GetPitchPIDOutput() const;
@@ -38,8 +38,8 @@ private:
     imu::IMU_C IMU_{};
     float yaw_target_ = 0.0f;
     float pitch_target_ = 0.0f;
-    axis::IMU_Data Yaw_IMU_{};
-    axis::IMU_Data Pitch_IMU_{};
+    axis::IMU_Data_t Yaw_IMU_{};
+    axis::IMU_Data_t Pitch_IMU_{};
     float yaw_imu_ = 0.0f;
     float pitch_imu_ = 0.0f;
     uint32_t last_target_ms_ = 0;

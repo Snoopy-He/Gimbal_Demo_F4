@@ -14,7 +14,7 @@ namespace {
 
 LibXR::Thread shoot_thread;
 
-void PrintFrictionStatus(const shoot::Shoot& shoot) {
+void PrintFrictionStatus(const shoot::Shoot_C& shoot) {
     const auto& fric = shoot.GetFric();
     const auto& feedback = fric.GetLeftFeedback();
     const float rpm = feedback.Online
@@ -23,7 +23,7 @@ void PrintFrictionStatus(const shoot::Shoot& shoot) {
     LibXR::STDIO::Printf<"%.3f,%.3f,%u\r\n">(fric.GetLeftTorqueCommand(), rpm, static_cast<unsigned>(feedback.Online));
 }
 
-void PrintRammStatus(const shoot::Shoot& shoot) {
+void PrintRammStatus(const shoot::Shoot_C& shoot) {
     const auto& ramm = shoot.GetRammer();
     const auto& feedback = ramm.GetFeedback();
     const float target = ramm.GetTargetAngle();
@@ -37,7 +37,7 @@ void PrintRammStatus(const shoot::Shoot& shoot) {
         ramm.GetTorqueCommand());
 }
 
-void PrintFricSpeed(const shoot::Shoot& shoot) {
+void PrintFricSpeed(const shoot::Shoot_C& shoot) {
     const auto& fric = shoot.GetFric();
     const auto& feedback = fric.GetLeftFeedback();
     const float target = fric.GetTargetSpeed();
@@ -49,7 +49,7 @@ void PrintFricSpeed(const shoot::Shoot& shoot) {
 
 void ShootTask(void*) {
     LibXR::Thread::Sleep(2000);
-    auto shoot = std::make_unique<shoot::Shoot>();
+    auto shoot = std::make_unique<shoot::Shoot_C>();
     for (;;) {                       // 等两根摩擦轮 + 拨弹盘都上线
         if (shoot->Shoot_Init(static_cast<uint32_t>(LibXR::Timebase::GetMilliseconds()))) break;
         LibXR::Thread::Sleep(5);

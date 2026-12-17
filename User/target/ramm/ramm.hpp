@@ -55,7 +55,7 @@ public:
     void MotorClear(uint32_t now_ms);
     State GetState() const { return State_; }
     uint32_t GetShotCount() const { return shot_count_; }
-    const motor::Feedback& GetFeedback() const { return motor_.GetFeedback(); }
+    const motor::Feedback_t& GetFeedback() const { return motor_.GetFeedback(); }
     float GetTargetAngle() const { return shot_target_; }     // 当前目标角（Idle 时是保持点）
     float GetTorqueCommand() const { return motor_.GetTorqueCommand(); }
 

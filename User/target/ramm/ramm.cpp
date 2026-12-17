@@ -9,8 +9,8 @@ Ramm_C::Ramm_C(const Config_t& config)
     : config_(config), motor_(config.motor_config) {
     ASSERT(config_.Polarity_ != 0.0f);
     ASSERT(config_.Shot_Tolerance_ > 0.0f);
-    ASSERT(config_.motor_config.Control_Mode == motor::ControlMode::POSITION);
-    ASSERT(config_.motor_config.angle_source == motor::LoopSource::ENCODER);
+    ASSERT(config_.motor_config.Control_Mode == motor::ControlMode_t::POSITION);
+    ASSERT(config_.motor_config.angle_source == motor::LoopSource_t::ENCODER);
 }
 
 bool Ramm_C::Init(uint32_t now_ms) {

@@ -134,12 +134,12 @@ void Motor_C::ReceiveFeedback(uint32_t now_ms) {
 
 void Motor_C::UpdateFault(uint32_t now_ms) {
     if (now_ms - config_.Last_Feedback_Time > config_.Feedback_Timeout_MS) {
-        fault_ = Fault::FEEDBACK_TIMEOUT;
+        fault_ = Fault_t::FEEDBACK_TIMEOUT;
         feedback_.Online = false;
     } else if (feedback_.Temperature_Valid && feedback_.Temperature > config_.Max_Temperature) {
-        fault_ = Fault::OVERTEMP;
+        fault_ = Fault_t::OVERTEMP;
     } else {
-        fault_ = Fault::NONE;
+        fault_ = Fault_t::NONE;
     }
 }
 
@@ -147,7 +147,7 @@ bool Motor_C::RefreshFeedback(uint32_t now_ms) {
     ReceiveFeedback(now_ms);
     UpdateFault(now_ms);
 
-    if (fault_ != Fault::NONE) {
+    if (fault_ != Fault_t::NONE) {
         return false;
     }
 
@@ -174,7 +174,7 @@ void Motor_C::Motor_Loop(float target, uint32_t now_ms) {
         return;
     }
 
-    if (config_.Control_Mode == ControlMode::POSITION && config_.wrap_angle) {    //处理最短路径
+    if (config_.Control_Mode == ControlMode_t::POSITION && config_.wrap_angle) {    //处理最短路径
         const float angle_feedback = SetCurrentAngle();
         target = angle_feedback + std::remainder(target - angle_feedback, static_cast<float>(LibXR::TWO_PI));
     }
@@ -183,15 +183,15 @@ void Motor_C::Motor_Loop(float target, uint32_t now_ms) {
 }
 
 float Motor_C::CalculateTorque(float target) {
-    if (config_.Control_Mode == ControlMode::SPEED) {
-        return pid_.SingleLoop(&pid_.SpdConfig,Speed_Feedforward + SetCurrentSpeed(),target);
+    if (config_.Control_Mode == ControlMode_t::SPEED) {
+        return pid_.SingleLoop(&pid_.SpdConfig,Speed_Feedforward_ + SetCurrentSpeed(),target);
     }
 
-    return Torque_Feedforward + pid_.Double_Pos_Spd(&pid_.SpdConfig,&pid_.PosConfig,SetCurrentAngle(),target,SetCurrentSpeed());
+    return Torque_Feedforward_ + pid_.Double_Pos_Spd(&pid_.SpdConfig,&pid_.PosConfig,SetCurrentAngle(),target,SetCurrentSpeed());
 }
 
 void Motor_C::CommandTorque(float torque_nm) {
-    if (!std::isfinite(torque_nm) || !config_.Enabled || !feedback_.Online || fault_ != Fault::NONE) {
+    if (!std::isfinite(torque_nm) || !config_.Enabled || !feedback_.Online || fault_ != Fault_t::NONE) {
         torque_nm = 0.0f;
     }
 
@@ -225,7 +225,7 @@ void Motor_C::Enable() {
 }
 
 void Motor_C::ClearFault() {
-    fault_ = Fault::NO_FEEDBACK;
+    fault_ = Fault_t::NO_FEEDBACK;
     config_.dm_error = false;
     pid_.ResetAll();
     config_.Torque_Command = 0.0f;

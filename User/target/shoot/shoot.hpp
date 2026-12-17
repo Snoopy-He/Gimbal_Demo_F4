@@ -10,7 +10,7 @@ namespace shoot {
 
 // 发射机构总装：摩擦轮起转时序 + 拨弹门控 + 跨机构故障联动。
 // 不含任何闭环控制，1 kHz 调用。
-class Shoot {
+class Shoot_C {
 public:
     using RemoteDecoder = Module::Remote::DT7::Remote;
     // 发射模式，遥控映射由单参数 Shoot_Loop 完成。
@@ -30,8 +30,8 @@ public:
         uint16_t Ready_Hold_MS_ = 30;       // 判据需保持的时间
     };
 
-    Shoot();
-    explicit Shoot(const Config_t& config);
+    Shoot_C();
+    explicit Shoot_C(const Config_t& config);
 
     bool Shoot_Init(uint32_t now_ms);
     void Shoot_Loop(uint32_t now_ms);
@@ -50,7 +50,7 @@ private:
     Config_t config_;
     fric::Fric_C Fric_;
     ramm::Ramm_C Ramm_;
-    remote::Remote_C<RemoteDecoder> Remote_{};   // 默认订阅 "/remote"，超时 100 ms
+    remote::Remote_C<RemoteDecoder> Remote_{};   // 默认订阅 "/remote"，超时 200 ms
 
     uint32_t state_start_ms_ = 0;
     uint32_t ready_start_ms_ = 0;

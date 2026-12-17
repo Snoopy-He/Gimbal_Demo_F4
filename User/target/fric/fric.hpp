@@ -5,7 +5,7 @@
 #include "motor.hpp"
 
 namespace fric {
-    enum class State : uint8_t {
+    enum class State_t : uint8_t {
         OFF,
         Ramp,
         ON,
@@ -36,32 +36,32 @@ public:
     void ClearFault();
     bool IsReady() const;
     void MotorClear(uint32_t now_ms);
-    bool HasFault() const { return fault_latched_; }
+    bool HasFault() const { return Fault_Latched_; }
 
     // 只读状态检测：不计发、不改目标、不改斜坡，纯查询，可在任意任务里调用
-    State DetectState() const;
+    State_t DetectState() const;
     void ON();
     void Close();
 
     float GetTargetSpeed() const { return Ramp_Target_; }
-    float GetLeftTorqueCommand() const { return left_.GetTorqueCommand(); }
+    float GetLeftTorqueCommand() const { return Left_.GetTorqueCommand(); }
 
-    const motor::Feedback& GetLeftFeedback() const { return left_.GetFeedback(); }
-    const motor::Feedback& GetRightFeedback() const { return right_.GetFeedback(); }
+    const motor::Feedback_t& GetLeftFeedback() const { return Left_.GetFeedback(); }
+    const motor::Feedback_t& GetRightFeedback() const { return Right_.GetFeedback(); }
 
 private:
     void UpdateRamp(uint32_t now_ms);
 
-    Config_t config_;
-    motor::Motor_C left_;
-    motor::Motor_C right_;
+    Config_t Config_;
+    motor::Motor_C Left_;
+    motor::Motor_C Right_;
 
     float Desired_Speed_ = 0.0f;   // 外部给定
     float Ramp_Target_ = 0.0f;     // 斜坡后的实际目标
-    uint32_t last_update_ms_ = 0;
-    bool enabled_ = false;
-    bool initialized_ = false;
-    bool fault_latched_ = false;
+    uint32_t Last_Update_Ms_ = 0;
+    bool Enabled_ = false;
+    bool Initialized_ = false;
+    bool Fault_Latched_ = false;
 };
 
 }  // namespace fric

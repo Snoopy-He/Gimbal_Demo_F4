@@ -4,4 +4,4 @@ namespace task {
 
 void StartGimbalTask();
 
-}  // namespace gimbal
+}  // namespace task

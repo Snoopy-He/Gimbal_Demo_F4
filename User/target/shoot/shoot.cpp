@@ -7,11 +7,11 @@
 namespace shoot {
 
 namespace {
-Shoot::Config_t ShootConfig() {
-    Shoot::Config_t config{};
+Shoot_C::Config_t ShootConfig() {
+    Shoot_C::Config_t config{};
     auto& left = config.fric_config.motor_left;
     left.motor_type = motor::MotorType_t::M3508;
-    left.Control_Mode = motor::ControlMode::SPEED;
+    left.Control_Mode = motor::ControlMode_t::SPEED;
     left.fb_topic = "/fric_l/fb";
     left.cmd_topic = "/fric_l/torque_cmd";
     // 左摩擦轮速度环 PID。
@@ -24,7 +24,7 @@ Shoot::Config_t ShootConfig() {
 
     auto& right = config.fric_config.motor_right;
     right.motor_type = motor::MotorType_t::M3508;
-    right.Control_Mode = motor::ControlMode::SPEED;
+    right.Control_Mode = motor::ControlMode_t::SPEED;
     right.fb_topic = "/fric_r/fb";
     right.cmd_topic = "/fric_r/torque_cmd";
     // 右摩擦轮速度环 PID。
@@ -37,7 +37,7 @@ Shoot::Config_t ShootConfig() {
 
     auto& ramm = config.ramm_config.motor_config;
     ramm.motor_type = motor::MotorType_t::M2006;
-    ramm.Control_Mode = motor::ControlMode::POSITION;
+    ramm.Control_Mode = motor::ControlMode_t::POSITION;
     ramm.fb_topic = "/ramm/fb";
     ramm.cmd_topic = "/ramm/torque_cmd";
     // 拨弹盘位置环 PID。
@@ -65,9 +65,9 @@ Shoot::Config_t ShootConfig() {
 }
 }  // namespace
 
-Shoot::Shoot() : Shoot(ShootConfig()) {}
+Shoot_C::Shoot_C() : Shoot_C(ShootConfig()) {}
 
-Shoot::Shoot(const Config_t& config)
+Shoot_C::Shoot_C(const Config_t& config)
     : config_(config),
       Fric_(config.fric_config),
       Ramm_(config.ramm_config) {
@@ -75,7 +75,7 @@ Shoot::Shoot(const Config_t& config)
     ASSERT(config_.Ready_Ratio_ > 0.0f && config_.Ready_Ratio_ <= 1.0f);
 }
 
-bool Shoot::Shoot_Init(uint32_t now_ms) {
+bool Shoot_C::Shoot_Init(uint32_t now_ms) {
     if (!Fric_.Init(now_ms)) return false;      // 先摩擦轮
     if (!Ramm_.Init(now_ms)) return false;  // 再拨弹盘
 
@@ -88,7 +88,7 @@ bool Shoot::Shoot_Init(uint32_t now_ms) {
     return true;
 }
 
-void Shoot::GetTargets(uint32_t now_ms) {
+void Shoot_C::GetTargets(uint32_t now_ms) {
     if (!Remote_.Update(now_ms)) {      // 掉线：关摩擦轮、停拨弹
         Fric_.Close();
         Ramm_.Ceasefire();
@@ -106,36 +106,36 @@ void Shoot::GetTargets(uint32_t now_ms) {
     if (channels.s[1] == Module::Remote::DT7::UP) Fric_.ON();
     else Fric_.Close();
 
-    if (Fric_.DetectState() == fric::State::ON && channels.ch[3] > 0.7){
+    if (Fric_.DetectState() == fric::State_t::ON && channels.ch[3] > 0.7){
         Ramm_.Fire();
     }
-    else if (Fric_.DetectState() == fric::State::ON && channels.ch[3] < 0.7){
+    else if (Fric_.DetectState() == fric::State_t::ON && channels.ch[3] < 0.7){
         Ramm_.Ceasefire();
     }
 }
 
-void Shoot::Shoot_Loop(uint32_t now_ms) {
+void Shoot_C::Shoot_Loop(uint32_t now_ms) {
     GetTargets(now_ms);
 
     Fric_.Loop(now_ms);
     Ramm_.Loop(now_ms);
 }
 
-bool Shoot::Ready_To_Fire() const {     //摩擦轮达速，允许发射
+bool Shoot_C::Ready_To_Fire() const {     //摩擦轮达速，允许发射
     const float threshold = config_.Fire_Speed_ * config_.Ready_Ratio_;
     const float left = std::abs(Fric_.GetLeftFeedback().Speed);
     const float right = std::abs(Fric_.GetRightFeedback().Speed);
     return std::min(left, right) >= threshold;
 }
 
-void Shoot::ClearFault(uint32_t now_ms) {
+void Shoot_C::ClearFault(uint32_t now_ms) {
     Fric_.ClearFault();
     Fric_.Enable();
     Ramm_.ClearFault(now_ms);
     last_shot_count_ = Ramm_.GetShotCount();
 }
 
-bool Shoot::IsReady() const {
+bool Shoot_C::IsReady() const {
     return Ready_To_Fire();
 }
 

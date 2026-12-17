@@ -8,7 +8,7 @@
 
 namespace imu {
 
-struct eulerangles {
+struct EulerAngles_t {
     float Roll_Angle = 0.0f;
     float Pitch_Angle = 0.0f;
     float Yaw_Angle = 0.0f;
@@ -25,14 +25,14 @@ public:
     bool Update(uint32_t now_ms);
 
     const VqfOutput<float>& GetOutput() const {return latest_;}
-    const eulerangles& GetEulerAngles() const {return EulerAngles_;}
+    const EulerAngles_t& GetEulerAngles() const {return EulerAngles_;}
 private:
     static bool IsValid(const VqfOutput<float>& output);
 
     LibXR::SPSCQueue<VqfOutput<float>> queue_{16};
     LibXR::Topic::QueuedSubscriber subscriber_;
     VqfOutput<float> latest_{};
-    eulerangles EulerAngles_{};
+    EulerAngles_t EulerAngles_{};
     uint32_t last_update_ms_ = 0;
     bool has_output_ = false;
 };

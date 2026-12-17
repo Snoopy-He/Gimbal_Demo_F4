@@ -28,24 +28,24 @@ enum class ManufacturerType_t : uint8_t {     //枚举电机生产商类型
     DM
 };
 
-enum class Fault : uint8_t {     //枚举错误类型
+enum class Fault_t : uint8_t {     //枚举错误类型
     NONE,
     NO_FEEDBACK,
     FEEDBACK_TIMEOUT,
     OVERTEMP,
 };
 
-enum class ControlMode : uint8_t {    //枚举控制类型，位置串级控制或者速度单环
+enum class ControlMode_t : uint8_t {    //枚举控制类型，位置串级控制或者速度单环
     POSITION,
     SPEED
 };
 
-enum class LoopSource : uint8_t {   //枚举闭环类型，电机内置编码器或者外置IMU
+enum class LoopSource_t : uint8_t {   //枚举闭环类型，电机内置编码器或者外置IMU
     ENCODER,
     IMU
 };
 
-struct Feedback {           //电机反馈数据结构体
+struct Feedback_t {           //电机反馈数据结构体
     float Angle = 0.0f;
     float Speed = 0.0f;
     float Torque = 0.0f;
@@ -56,7 +56,7 @@ struct Feedback {           //电机反馈数据结构体
     uint8_t DM_Status = 0xff;            //达妙反馈状态码，0xff 表示尚无已知状态
 };
 
-struct External_Angle_Source{
+struct External_Angle_Source_t{
     float Angle = 0.0f;
     float Speed = 0.0f;
 };
@@ -70,7 +70,7 @@ struct Config_t {
     const char* cmd_topic = nullptr;
     uint8_t queue_depth = 8;
 
-    ControlMode Control_Mode = ControlMode::POSITION;
+    ControlMode_t Control_Mode = ControlMode_t::POSITION;
 
     float pos_kp = 0.0f;
     float pos_ki = 0.0f;
@@ -87,7 +87,7 @@ struct Config_t {
     float Max_Temperature = 80.0f;
     uint32_t Feedback_Timeout_MS = 100;
     bool wrap_angle = true;
-    LoopSource angle_source = LoopSource::ENCODER;
+    LoopSource_t angle_source = LoopSource_t::ENCODER;
 
     bool Enabled = false;
     bool dm_error = false;
@@ -95,7 +95,7 @@ struct Config_t {
     uint32_t Last_Feedback_Time = 0;
 };
 
-struct Motor_Data{
+struct Motor_Data_t{
     float Current_Angle = 0.0f;
     float Current_Speed = 0.0f;
     float Torque_Command = 0.0f;
@@ -132,16 +132,16 @@ public:
     bool RefreshFeedback(uint32_t now_ms);
     void Clear(uint32_t now_ms);
 
-    const Feedback& GetFeedback() const {
+    const Feedback_t& GetFeedback() const {
         return feedback_;
     }
 
-    Fault GetFault() const {
+    Fault_t GetFault() const {
         return fault_;
     }
 
     bool IsReady() const {
-        return feedback_.Online && fault_ == Fault::NONE;
+        return feedback_.Online && fault_ == Fault_t::NONE;
     }
 
     bool IsFeedbackEnabled() const { return feedback_.Enabled; }
@@ -159,22 +159,22 @@ public:
     }
 
     void SetSpeedFeedforward(float speed){
-        Speed_Feedforward = speed;
+        Speed_Feedforward_ = speed;
     }
 
     void SetTorqueFeedforward(float torque){
-        Torque_Feedforward = torque;
+        Torque_Feedforward_ = torque;
     }
 
     float SetCurrentAngle() const {
-        if (config_.angle_source == LoopSource::IMU) {
+        if (config_.angle_source == LoopSource_t::IMU) {
             return External_Source_.Angle;
         }
         return feedback_.Angle;
     }
 
     float SetCurrentSpeed() const {
-        if (config_.angle_source == LoopSource::IMU) {
+        if (config_.angle_source == LoopSource_t::IMU) {
             return External_Source_.Speed;
         }
         return feedback_.Speed;
@@ -202,12 +202,12 @@ private:
     std::unique_ptr<LibXR::Topic::QueuedSubscriber> dm_subscriber_;
 
     pid::PID_C pid_;
-    Feedback feedback_{};
-    Fault fault_ = Fault::NO_FEEDBACK;
-    Motor_Data Motor_Data_{};
-    External_Angle_Source External_Source_{};
-    float Speed_Feedforward = 0.0f;
-    float Torque_Feedforward = 0.0f;
+    Feedback_t feedback_{};
+    Fault_t fault_ = Fault_t::NO_FEEDBACK;
+    Motor_Data_t Motor_Data_{};
+    External_Angle_Source_t External_Source_{};
+    float Speed_Feedforward_ = 0.0f;
+    float Torque_Feedforward_ = 0.0f;
 
     ReceiveFn receive_fn_ = nullptr;
     PublishFn publish_fn_ = nullptr;
