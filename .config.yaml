@@ -179,6 +179,15 @@ Peripherals:
       TimeSeg1: CAN_BS1_4TQ
       TimeSeg2: CAN_BS2_2TQ
       BaudRate: '1000000'
+  USB:
+    USB_OTG_FS:
+      IPParameters:
+      - VirtualMode
+      VirtualMode: Device_Only
+      Role: Device
+  IWDG:
+    IWDG:
+      Enabled: true
 DMA:
   Requests:
     Dma.Request0: USART3_RX

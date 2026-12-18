@@ -2,6 +2,7 @@
 // Edit only between "User Code Begin" and "User Code End"; the rest is regenerated.
 #include "app_main.h"
 
+#include "cdc_uart.hpp"
 #include "libxr.hpp"
 #include "main.h"
 #include "stm32_can.hpp"
@@ -11,6 +12,8 @@
 #include "stm32_spi.hpp"
 #include "stm32_timebase.hpp"
 #include "stm32_uart.hpp"
+#include "stm32_usb_dev.hpp"
+#include "stm32_watchdog.hpp"
 #include "xrobot_main.hpp"
 
 using namespace LibXR;
@@ -22,6 +25,8 @@ using namespace LibXR;
 
 extern CAN_HandleTypeDef hcan1;
 extern CAN_HandleTypeDef hcan2;
+extern IWDG_HandleTypeDef hiwdg;
+extern PCD_HandleTypeDef hpcd_USB_OTG_FS;
 extern SPI_HandleTypeDef hspi1;
 extern TIM_HandleTypeDef htim10;
 extern TIM_HandleTypeDef htim14;
@@ -38,6 +43,11 @@ alignas(4) static uint8_t usart3_rx_buf[128];
 alignas(4) static uint8_t usart3_tx_buf[128];
 alignas(4) static uint8_t usart6_rx_buf[128];
 alignas(4) static uint8_t usart6_tx_buf[128];
+alignas(4) static uint8_t usb_otg_fs_ep0_in_buf[8];
+alignas(4) static uint8_t usb_otg_fs_ep0_out_buf[8];
+alignas(4) static uint8_t usb_otg_fs_ep1_in_buf[128];
+alignas(4) static uint8_t usb_otg_fs_ep1_out_buf[128];
+alignas(4) static uint8_t usb_otg_fs_ep2_in_buf[16];
 
 extern "C" void app_main(void)
 {
@@ -66,6 +76,32 @@ extern "C" void app_main(void)
   static STM32CAN can1(&hcan1, 5);
   static STM32CAN can2(&hcan2, 5);
 
+  // USB OTG FS: 1 CDC
+  static constexpr auto usb_otg_fs_strings = USB::DescriptorStrings::MakeLanguagePack(
+      USB::DescriptorStrings::Language::EN_US, "XRobot",
+      "STM32 XRUSB USB_OTG_FS CDC Demo", "XRUSB-DEMO-");
+  static USB::CDCUart usb_otg_fs_cdc(USB::Endpoint::EPNumber::EP1,
+                                     USB::Endpoint::EPNumber::EP1,
+                                     USB::Endpoint::EPNumber::EP2, 128, 128, 3);
+  static STM32USBDeviceOtgFS usb_otg_fs(
+      &hpcd_USB_OTG_FS, 256, {usb_otg_fs_ep0_out_buf, usb_otg_fs_ep1_out_buf},
+      {{usb_otg_fs_ep0_in_buf, 8},
+       {usb_otg_fs_ep1_in_buf, 128},
+       {usb_otg_fs_ep2_in_buf, 16}},
+      USB::DeviceDescriptor::PacketSize0::SIZE_8, 0x1D50, 0x6199, 0x100,
+      {&usb_otg_fs_strings}, {{&usb_otg_fs_cdc}},
+      {reinterpret_cast<void*>(UID_BASE), 12});
+  usb_otg_fs.Init(false);
+  usb_otg_fs.Start(false);
+
+  // Watchdog
+  static STM32Watchdog iwdg(&hiwdg, 1000, 250);
+  iwdg.Feed();
+  static auto iwdg_task =
+      Timer::CreateTask(iwdg.TaskFun, reinterpret_cast<LibXR::Watchdog*>(&iwdg), 250);
+  Timer::Add(iwdg_task);
+  Timer::Start(iwdg_task);
+
   // Hardware registration
   XR_REGISTER(power_manager, LibXR::PowerManager);
 
@@ -81,9 +117,12 @@ extern "C" void app_main(void)
   XR_REGISTER(usart1, LibXR::UART);
   XR_REGISTER(usart3, LibXR::UART);
   XR_REGISTER(usart6, LibXR::UART);
+  XR_REGISTER(usb_otg_fs_cdc, LibXR::UART);
 
   XR_REGISTER(can1, LibXR::CAN);
   XR_REGISTER(can2, LibXR::CAN);
+
+  XR_REGISTER(iwdg, LibXR::Watchdog);
 
   /* User Code Begin 3 */
   LibXR::STDIO::read_ = usart6.read_port_;
