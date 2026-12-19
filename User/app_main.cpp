@@ -21,6 +21,7 @@ using namespace LibXR;
 /* User Code Begin 1 */
 #include "gimbal_task.hpp"
 #include "target/task/shoot_task/shoot_task.hpp"
+#include "target/task/vision_task/vision_task.hpp"
 /* User Code End 1 */
 
 extern CAN_HandleTypeDef hcan1;
@@ -43,8 +44,8 @@ alignas(4) static uint8_t usart3_rx_buf[128];
 alignas(4) static uint8_t usart3_tx_buf[128];
 alignas(4) static uint8_t usart6_rx_buf[128];
 alignas(4) static uint8_t usart6_tx_buf[128];
-alignas(4) static uint8_t usb_otg_fs_ep0_in_buf[8];
-alignas(4) static uint8_t usb_otg_fs_ep0_out_buf[8];
+alignas(4) static uint8_t usb_otg_fs_ep0_in_buf[64];
+alignas(4) static uint8_t usb_otg_fs_ep0_out_buf[64];
 alignas(4) static uint8_t usb_otg_fs_ep1_in_buf[128];
 alignas(4) static uint8_t usb_otg_fs_ep1_out_buf[128];
 alignas(4) static uint8_t usb_otg_fs_ep2_in_buf[16];
@@ -78,17 +79,16 @@ extern "C" void app_main(void)
 
   // USB OTG FS: 1 CDC
   static constexpr auto usb_otg_fs_strings = USB::DescriptorStrings::MakeLanguagePack(
-      USB::DescriptorStrings::Language::EN_US, "XRobot",
-      "STM32 XRUSB USB_OTG_FS CDC Demo", "XRUSB-DEMO-");
+      USB::DescriptorStrings::Language::EN_US, "XRobot", "Vision CDC", "XRUSB-DEMO-");
   static USB::CDCUart usb_otg_fs_cdc(USB::Endpoint::EPNumber::EP1,
                                      USB::Endpoint::EPNumber::EP1,
                                      USB::Endpoint::EPNumber::EP2, 128, 128, 3);
   static STM32USBDeviceOtgFS usb_otg_fs(
       &hpcd_USB_OTG_FS, 256, {usb_otg_fs_ep0_out_buf, usb_otg_fs_ep1_out_buf},
-      {{usb_otg_fs_ep0_in_buf, 8},
+      {{usb_otg_fs_ep0_in_buf, 64},
        {usb_otg_fs_ep1_in_buf, 128},
        {usb_otg_fs_ep2_in_buf, 16}},
-      USB::DeviceDescriptor::PacketSize0::SIZE_8, 0x1D50, 0x6199, 0x100,
+      USB::DeviceDescriptor::PacketSize0::SIZE_64, 0x483, 0x5740, 0x100,
       {&usb_otg_fs_strings}, {{&usb_otg_fs_cdc}},
       {reinterpret_cast<void*>(UID_BASE), 12});
   usb_otg_fs.Init(false);
@@ -130,6 +130,7 @@ extern "C" void app_main(void)
   LibXR::STDIO::Printf<"OK\r\n">();
   task::StartGimbalTask();
   task::StartShootTask();
+  task::StartVisionTask(usb_otg_fs_cdc);
   /* User Code End 3 */
   XROBOT_MAIN();
 }
